@@ -125,19 +125,25 @@
 
   FP.routeOf = function (q) { return [{ x: q.x, y: q.y }].concat(q.route); };
 
-  /* Two-QB scramble. F is the new QB, on whichever side F ends up.
+  /* Whoever does not have the ball is the new QB: F on most plays, QB after a Give or Jet. */
+  FP.newQb = function (play) { return FP.fHasBall(play.action) ? 'QB' : 'F'; };
+
+  /* Two-QB scramble. F is the new QB on whichever side F ends up. After a Give or Jet, QB slides
+     away from F and is the new QB on that side.
      Returns { id: { path, rule } }. A path drawn by hand in the editor wins over the rule. */
   FP.scrambles = function (play) {
     var out = {}, goal = play.goalLine, groups = { away: [], post: [], up: [], back: [] };
     var ends = {};
     play.players.forEach(function (q) { var r = FP.routeOf(q); ends[q.id] = r[r.length - 1]; });
-    var right = ends.F.x >= 15;
+    var back = FP.newQb(play) === 'QB', right = back ? ends.F.x < 15 : ends.F.x >= 15;
     /* Work as if the new QB is on the right, then flip back. */
     function flip(x) { return right ? x : 30 - x; }
     var fx = Math.max(22, Math.min(25, flip(ends.F.x) + 2));
 
     play.players.forEach(function (q) {
-      if (q.id === 'F') {
+      if (back && q.id === 'F') out.F = { rule: '', path: [] };
+      else if (back && q.id === 'QB') out.QB = { rule: 'New QB', path: [{ x: flip(21.5), y: Math.max(-8.5, Math.min(ends.QB.y, ends.F.y) - 1.5) }] };
+      else if (q.id === 'F') {
         /* Drifts a little deeper than the first QB, so the throw goes backward. */
         out.F = { rule: 'New QB', path: [{ x: flip(fx), y: Math.max(-8.5, Math.min(ends.F.y, ends.QB.y < 0 ? ends.QB.y - 0.5 : ends.F.y)) }] };
       } else if (ends[q.id].y < 0) {
@@ -158,7 +164,7 @@
           path = [{ x: lane, y: e.y + 1 }, { x: lane, y: (goal ? goal + 7.5 : 12) - i * 1.8 }];
         } else if (g === 'back') {
           rule = 'Come back to the new QB, or match them';
-          path = [{ x: 20 - i * 3.7, y: goal ? goal + 2 : 6.8 }];
+          path = [{ x: 20 - i * 3.7, y: goal ? goal + 4.5 : 6.8 }];
         } else if (g === 'away') {
           rule = 'Get where the new QB can see you';
           path = [{ x: Math.max(ex + 3, 17 - i * 4.5), y: goal ? goal + 2 : 4.6 - i * 2 }];
@@ -212,7 +218,7 @@
       s += '<text x="' + X(f.x) + '" y="' + (Y(f.y) + 30) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#ffd11a" stroke="#0a3317" stroke-width="3" paint-order="stroke">' + word + '</text>';
     }
     if (opts.scramble && !opts.mini && !edit) {
-      var nq = FP.scrambles(play).F.path, spot = nq[nq.length - 1];
+      var nq = FP.scrambles(play)[FP.newQb(play)].path, spot = nq[nq.length - 1];
       s += '<text x="' + X(spot.x) + '" y="' + (Y(spot.y) + 20) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#ffd11a" stroke="#0a3317" stroke-width="3" paint-order="stroke">NEW QB</text>';
     }
     s += play.players.map(marker).join('');

@@ -20,13 +20,13 @@
 
   /* Works out who is where at time t (seconds). Pure, so it can be checked without a screen. */
   FP.buildTimeline = function (play, scramble) {
-    var isGive = FP.isRun(play.action), isReverse = FP.isReverse(play.action);
-    var hasF = play.action !== 'pass', passer = isReverse ? 'F' : 'QB';
+    var gives = FP.fHasBall(play.action), isGive = FP.isRun(play.action) && !play.fThrows, isReverse = FP.isReverse(play.action);
+    var hasF = play.action !== 'pass', passer = isReverse || gives ? 'F' : 'QB', newQb = FP.newQb(play), oldQb = newQb === 'F' ? 'QB' : 'F';
     /* On Jet and Flash, F is already moving when the ball is snapped. */
     var snapAt = play.action === 'jet' || play.action === 'flash' ? 0.8 : 0, snapped = snapAt + SNAP;
     var useScramble = scramble && !isGive;
     var tracks = {}, routesDone = 0, paths = FP.scrambles(play);
-    if (useScramble) passer = 'F';
+    if (useScramble) passer = newQb;
 
     play.players.forEach(function (q) {
       var route = FP.routeOf(q);
@@ -75,7 +75,7 @@
       var k = tracks[target];
       if (useScramble) catchAt = Math.max((switchAt ? switched : breakAt) + FLIGHT + 0.5, breakAt + length(k.scramble) / SPEED);
       else catchAt = k.start + (k.end - k.start) * 0.92;
-      throwAt = Math.max(catchAt - FLIGHT, snapped + 0.3, meshAt ? meshAt + 0.5 : 0, isReverse ? tracks.F.end - 0.3 : 0);
+      throwAt = Math.max(catchAt - FLIGHT, snapped + 0.3, meshAt ? meshAt + 0.5 : 0, isReverse || (gives && !useScramble) ? tracks.F.end - 0.3 : 0);
       catchAt = throwAt + FLIGHT;
       end = Math.max(end, catchAt);
     }
@@ -91,14 +91,14 @@
         var f = (t - throwAt) / FLIGHT, from = pos(passer, throwAt), to = pos(target, catchAt);
         return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, held: false, lift: Math.sin(Math.PI * f), from: passer, to: target };
       }
-      if (switchAt && t >= switched) return held('F');
+      if (switchAt && t >= switched) return held(newQb);
       if (switchAt && t >= switchAt) {
-        var g = (t - switchAt) / FLIGHT, a = pos('QB', switchAt), b = pos('F', switched);
-        return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g, held: false, lift: Math.sin(Math.PI * g), from: 'QB', to: 'F' };
+        var g = (t - switchAt) / FLIGHT, a = pos(oldQb, switchAt), b = pos(newQb, switched);
+        return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g, held: false, lift: Math.sin(Math.PI * g), from: oldQb, to: newQb };
       }
       if (isReverse && t >= reverseAt) return held('F');
       if (isReverse && t >= meshAt) return held('Z');
-      if (isGive && t >= meshAt) return held('F');
+      if ((isGive || gives) && t >= meshAt) return held('F');
       return held('QB');
     }
 
@@ -111,13 +111,14 @@
         if (t < reverseAt + 0.7) return 'Z gives to F';
         return isGive ? 'F runs it' : 'F looks to throw';
       }
-      if (hasF && !isReverse && t >= meshAt - 0.15 && t < meshAt + 0.6) return isGive ? 'Give to F' : 'Fake to F';
+      if (hasF && !isReverse && t >= meshAt - 0.15 && t < meshAt + 0.6) return gives ? 'Give to F' : 'Fake to F';
       if (isGive) return t < meshAt ? 'Mesh with F' : 'F carries it across';
       if (t >= catchAt) return target + ' makes the catch';
       if (t >= throwAt) return 'Throw to ' + target;
-      if (switchAt && t >= switchAt && t < switched) return 'SCRAMBLE! QB throws to F';
-      if (useScramble && t >= breakAt) return 'F is the new QB. Follow your rule';
+      if (switchAt && t >= switchAt && t < switched) return gives ? 'SCRAMBLE! F throws back to QB' : 'SCRAMBLE! QB throws to F';
+      if (useScramble && t >= breakAt) return newQb + ' is the new QB. Follow your rule';
       if (useScramble && t >= routesDone - 0.3) return 'Nobody open...';
+      if (gives && t > meshAt) return 'F has it. Run, throw or throw back';
       return 'Routes past the line';
     }
 

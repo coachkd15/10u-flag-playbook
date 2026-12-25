@@ -12,6 +12,20 @@
   /* The ball stays with F, so there is no throw. */
   FP.isRun = function (action) { return action === 'give' || action === 'jet' || action === 'reverserun'; };
 
+  /* Give and Jet: F takes the ball and is the main QB, and QB is the second QB. */
+  FP.fHasBall = function (action) { return action === 'give' || action === 'jet'; };
+  /* The same play with F pulling up behind the line to throw instead of running it. */
+  FP.fThrows = function (play) {
+    return Object.assign({}, play, {
+      fThrows: true,
+      players: play.players.map(function (q) {
+        if (q.id !== 'F') return q;
+        var cut = q.route.findIndex(function (o) { return o.y > -2.5; });
+        return Object.assign({}, q, { routeName: 'Take the give, then throw', route: cut < 0 ? q.route : q.route.slice(0, cut) });
+      })
+    });
+  };
+
   function read(key) {
     var raw = null;
     try {

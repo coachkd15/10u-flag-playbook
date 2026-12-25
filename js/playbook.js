@@ -68,7 +68,7 @@
       el.innerHTML = '<h1>Play not found</h1><p>It may have been deleted.</p><a class="btn primary" href="#/plays">Back to plays</a>';
       return null;
     }
-    var version = 0, throwTo = null, scramble = false, anim = null, sim = null, left = false, play = base, labels = FP.versionLabels(base);
+    var version = 0, throwTo = null, scramble = false, carry = 'run', anim = null, sim = null, left = false, play = base, labels = FP.versionLabels(base);
 
     if (/^\d+$/.test(startVersion || '') && Number(startVersion) < labels.length) version = Number(startVersion);
 
@@ -83,6 +83,7 @@
       '<div class="controls"><button type="button" class="btn primary big" id="pp">Play</button>' +
       '<button type="button" class="btn big" id="replay">Replay</button>' +
       '<div class="segment tight" role="group" aria-label="Speed"><button type="button" data-speed="0.5">0.5x</button><button type="button" data-speed="1">1x</button></div></div>' +
+      '<div class="segment" role="group" aria-label="What F does with the ball" id="carry" hidden><button type="button" data-carry="run">F runs</button><button type="button" data-carry="throw">F throws</button><button type="button" data-carry="back">Back to QB</button></div>' +
       '<button type="button" class="btn wide toggle" id="scr"></button>' +
       '<h2>Coach stations</h2><div class="coach-row">' +
       '<button type="button" class="coach-btn" data-coach="left"><b>Left</b><small>Sideline</small></button>' +
@@ -96,9 +97,11 @@
     function draw() {
       if (anim) anim.stop();
       play = Object.assign({}, FP.resolvePlay(base, version), { call: FP.callFor(base, version) });
+      var has = FP.fHasBall(play.action);
+      if (has && (scramble || carry === 'throw')) play = FP.fThrows(play);
       if (throwTo) play.reads = [throwTo].concat(base.reads.filter(function (r) { return r !== throwTo; }));
       el.querySelector('#call').textContent = play.call;
-      var noScramble = FP.isRun(play.action);
+      var noScramble = FP.isRun(play.action) && !has;
       var show = scramble && !noScramble;
       if (sim) sim.setPlay(play, show);
       else el.querySelector('#field').innerHTML = FP.drawPlay(play, { scramble: show });
@@ -110,9 +113,11 @@
       el.querySelectorAll('[data-speed]').forEach(function (b) {
         b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === speed));
       });
+      el.querySelector('#carry').hidden = !has;
+      el.querySelectorAll('[data-carry]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.carry === (scramble ? 'back' : carry))); });
       scr.setAttribute('aria-pressed', String(show));
       scr.disabled = noScramble;
-      scr.textContent = noScramble ? 'Scramble rules: pass plays only' : 'Scramble rules: ' + (show ? 'ON' : 'OFF');
+      scr.textContent = noScramble ? 'Scramble rules: not when F runs' : 'Scramble rules: ' + (show ? 'ON' : 'OFF');
       info(show);
     }
 
@@ -154,13 +159,14 @@
       el.querySelector('#info').innerHTML =
         (show ? '<section class="panel"><h2>Scramble rules</h2>' + '<dl class="rules">' + FP.SCRAMBLE_RULES.map(function (r) {
           return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>';
-        }).join('') + '</dl><h3>On this play</h3><p class="muted">F is the new QB, on the ' + (FP.scrambles(play).F.path[1].x >= 15 ? 'right' : 'left') + '.</p><ul class="who">' + play.players.map(function (q) {
+        }).join('') + '</dl><h3>On this play</h3><p class="muted">' + FP.newQb(play) + ' is the new QB, on the ' + (FP.scrambles(play)[FP.newQb(play)].path[1].x >= 15 ? 'right' : 'left') + '.</p><ul class="who">' + play.players.map(function (q) {
           var r = FP.scrambles(play)[q.id].rule;
-          return r && q.id !== 'F' ? '<li><b>' + q.id + '</b> ' + r + '</li>' : '';
+          return r && q.id !== FP.newQb(play) ? '<li><b>' + q.id + '</b> ' + r + '</li>' : '';
         }).join('') + '</ul></section>' : '') +
         '<section class="panel">' + (play.summary ? '<p>' + esc(play.summary) + '</p>' : '') +
-        (FP.isRun(play.action) ? '<p><b>Ball goes to F.</b></p>' : '<h3>Reads</h3><p class="muted">Tap a receiver to see the throw go there.</p><div class="read-list">' + base.reads.map(function (r, i) {
-          return '<button type="button" class="btn" data-throw="' + r + '" aria-pressed="' + (r === play.reads[0]) + '"><b>' + (i + 1) + '. ' + r + '</b> ' + esc(find(r).routeName || 'Route') + '</button>';
+        (FP.fHasBall(play.action) ? '<p><b>F takes the give and is the main QB.</b> F can run it, throw it, or throw it back to QB. The throw back starts the scramble rules.</p>' : '') +
+        (FP.isRun(play.action) && !FP.fHasBall(play.action) ? '<p><b>F keeps it and runs.</b></p>' : '<h3>Reads</h3><p class="muted">Tap a receiver to see the throw go there.</p><div class="read-list">' + base.reads.map(function (r, i) {
+          return '<button type="button" class="btn" data-throw="' + r + '" aria-pressed="' + (r === play.reads[0] && (!FP.fHasBall(play.action) || !!play.fThrows)) + '"><b>' + (i + 1) + '. ' + r + '</b> ' + esc(find(r).routeName || 'Route') + '</button>';
         }).join('') + '</div>') +
         (play.notes ? '<h3>Notes</h3><p class="pre">' + esc(play.notes) + '</p>' : '') + '</section>' +
         (base.versions.length > 2 ? '<section class="panel"><h2>Backfield tags</h2><dl class="rules">' + FP.TAG_HELP.map(function (r) {
@@ -169,11 +175,12 @@
     }
 
     el.onclick = function (e) {
-      var t = e.target.closest('[data-coach],[data-version],[data-throw],[data-speed],#dim,#pp,#replay,#scr');
+      var t = e.target.closest('[data-coach],[data-version],[data-throw],[data-carry],[data-speed],#dim,#pp,#replay,#scr');
       if (!t) return;
       if (t.dataset.coach) { anim.pause(); openCoach(play, t.dataset.coach); }
       else if (t.dataset.version) { version = Number(t.dataset.version); draw(); }
-      else if (t.dataset.throw) { throwTo = t.dataset.throw; draw(); el.querySelector('#field').scrollIntoView({ block: 'center' }); anim.play(); }
+      else if (t.dataset.carry) { scramble = t.dataset.carry === 'back'; if (!scramble) carry = t.dataset.carry; draw(); }
+      else if (t.dataset.throw) { throwTo = t.dataset.throw; carry = 'throw'; draw(); el.querySelector('#field').scrollIntoView({ block: 'center' }); anim.play(); }
       else if (t.dataset.speed) {
         speed = Number(t.dataset.speed);
         anim.setSpeed(speed);
