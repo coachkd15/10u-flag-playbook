@@ -7,6 +7,11 @@
   var COACHES = ['kd', 'left', 'right'];
   FP.PLAYER_IDS = IDS;
 
+  /* reverse: QB to Z to F, F throws. reverserun: the same, and F keeps it. */
+  FP.isReverse = function (action) { return action === 'reverse' || action === 'reverserun'; };
+  /* The ball stays with F, so there is no throw. */
+  FP.isRun = function (action) { return action === 'give' || action === 'jet' || action === 'reverserun'; };
+
   function read(key) {
     var raw = null;
     try {
@@ -65,10 +70,10 @@
   }
   function reads(list, act) {
     return (Array.isArray(list) ? list : []).filter(function (id, i, a) {
-      return (id !== 'QB' || act === 'reverse') && IDS.indexOf(id) >= 0 && a.indexOf(id) === i;
+      return (id !== 'QB' || FP.isReverse(act)) && IDS.indexOf(id) >= 0 && a.indexOf(id) === i;
     });
   }
-  function action(v) { return ['pass', 'give', 'fake', 'jet', 'flash', 'reverse'].indexOf(v) >= 0 ? v : 'pass'; }
+  function action(v) { return ['pass', 'give', 'fake', 'jet', 'flash', 'reverse', 'reverserun'].indexOf(v) >= 0 ? v : 'pass'; }
 
   FP.cleanPlay = function (raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -219,14 +224,14 @@
   /* What gets called in the huddle, such as "1 Fake Miami". */
   FP.callFor = function (play, version) {
     var label = FP.versionLabels(play)[version];
-    return !play.versions.length || label === 'Base' ? play.name : label + ' ' + (play.callName || play.name);
+    return !/^[12] /.test(label) ? play.name : label + ' ' + (play.callName || play.name);
   };
 
   /* Receivers whose route does not finish at least 1 yard past the line.
      F and QB work in the backfield, and so does Z on a reverse. */
   FP.shortRoutes = function (play) {
     return play.players.filter(function (q) {
-      if (q.id === 'QB' || q.id === 'F' || (q.id === 'Z' && play.action === 'reverse')) return false;
+      if (q.id === 'QB' || q.id === 'F' || (q.id === 'Z' && FP.isReverse(play.action))) return false;
       var end = q.route[q.route.length - 1];
       return !end || end.y < 1;
     }).map(function (q) { return q.id; });

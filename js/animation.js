@@ -20,8 +20,8 @@
 
   /* Works out who is where at time t (seconds). Pure, so it can be checked without a screen. */
   FP.buildTimeline = function (play, scramble) {
-    var isGive = play.action === 'give' || play.action === 'jet', isReverse = play.action === 'reverse';
-    var hasF = play.action !== 'pass', passer = isReverse ? 'Z' : 'QB';
+    var isGive = FP.isRun(play.action), isReverse = FP.isReverse(play.action);
+    var hasF = play.action !== 'pass', passer = isReverse ? 'F' : 'QB';
     /* On Jet and Flash, F is already moving when the ball is snapped. */
     var snapAt = play.action === 'jet' || play.action === 'flash' ? 0.8 : 0, snapped = snapAt + SNAP;
     var useScramble = scramble && !isGive;
@@ -62,7 +62,9 @@
       }
       return at;
     }
-    var meshAt = hasF ? closest('F', 'QB', snapped, Math.max(snapped, tracks.F.end)) : null;
+    /* First exchange: QB to F, or QB to Z on a reverse. */
+    var first = isReverse ? 'Z' : 'F';
+    var meshAt = hasF ? closest(first, 'QB', snapped, Math.max(snapped, tracks[first].end)) : null;
     var reverseAt = isReverse ? closest('F', 'Z', meshAt + 0.15, tracks.Z.end) : null;
 
     var target = play.reads.find(function (id) { return id !== passer; }) || 'X', catchAt = null, throwAt = null;
@@ -70,7 +72,7 @@
       var k = tracks[target];
       if (useScramble) catchAt = Math.max(breakAt + FLIGHT + 0.2, breakAt + length(k.scramble) / SPEED);
       else catchAt = k.start + (k.end - k.start) * 0.92;
-      throwAt = Math.max(catchAt - FLIGHT, snapped + 0.3, meshAt ? meshAt + 0.5 : 0, isReverse ? tracks.Z.end + 0.2 : 0);
+      throwAt = Math.max(catchAt - FLIGHT, snapped + 0.3, meshAt ? meshAt + 0.5 : 0, isReverse ? tracks.F.end - 0.3 : 0);
       catchAt = throwAt + FLIGHT;
       end = Math.max(end, catchAt);
     }
@@ -86,19 +88,20 @@
         var f = (t - throwAt) / FLIGHT, from = pos(passer, throwAt), to = pos(target, catchAt);
         return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, held: false, lift: Math.sin(Math.PI * f) };
       }
-      if (isReverse && t >= reverseAt) return held('Z');
-      if ((isGive || isReverse) && t >= meshAt) return held('F');
+      if (isReverse && t >= reverseAt) return held('F');
+      if (isReverse && t >= meshAt) return held('Z');
+      if (isGive && t >= meshAt) return held('F');
       return held('QB');
     }
 
     function caption(t) {
       if (t < snapAt) return 'F in motion';
       if (t < snapped) return 'Snap';
-      if (isReverse && t < throwAt && !(useScramble && t >= breakAt)) {
-        if (t < meshAt) return 'F sweeps right';
-        if (t < reverseAt) return 'QB gives to F';
-        if (t < reverseAt + 0.7) return 'F gives to Z on the reverse';
-        return 'Z sets their feet';
+      if (isReverse && (isGive || t < throwAt) && !(useScramble && t >= breakAt)) {
+        if (t < meshAt) return 'Z comes across';
+        if (t < reverseAt) return 'QB gives to Z';
+        if (t < reverseAt + 0.7) return 'Z gives to F';
+        return isGive ? 'F runs it' : 'F looks to throw';
       }
       if (hasF && !isReverse && t >= meshAt - 0.15 && t < meshAt + 0.6) return isGive ? 'Give to F' : 'Fake to F';
       if (isGive) return t < meshAt ? 'Mesh with F' : 'F carries it across';

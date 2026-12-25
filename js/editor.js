@@ -86,11 +86,11 @@
         field('Seconds ' + sel + ' waits after the snap', '<input type="number" id="f-delay" min="0" max="5" step="0.1" inputmode="decimal" value="' + q.delay + '">') +
         field('Play type', '<select id="f-action">' + option('pass', 'Pass', v.action) + option('give', 'Give to F (run)', v.action) +
           option('fake', 'Fake to F, then pass', v.action) + option('jet', 'Jet: F in motion, give', v.action) + option('flash', 'Flash: F in motion, fake', v.action) +
-          option('reverse', 'Reverse: QB to F to Z, Z throws', v.action) + '</select>') +
+          option('reverse', 'Reverse: QB to Z to F, F throws', v.action) + option('reverserun', 'Reverse: QB to Z to F, F runs', v.action) + '</select>') +
         '<label class="check"><input type="checkbox" id="f-sit"' + (q.sit ? ' checked' : '') + '><span>' + sel + ' sits at the end of the route</span></label>' +
         '<div class="triple">' + [0, 1, 2, 3, 4].map(function (i) {
           return field('Read ' + (i + 1), '<select data-read="' + i + '">' + (i ? option('', 'None', draft.reads[i] || '') : '') +
-            (draft.action === 'reverse' ? ['QB', 'X', 'H', 'C', 'Y', 'F'] : ['X', 'H', 'C', 'Y', 'Z', 'F']).map(function (p) { return option(p, p, draft.reads[i]); }).join('') + '</select>');
+            (FP.isReverse(draft.action) ? ['QB', 'X', 'H', 'C', 'Y', 'Z'] : ['X', 'H', 'C', 'Y', 'Z', 'F']).map(function (p) { return option(p, p, draft.reads[i]); }).join('') + '</select>');
         }).join('') + '</div>';
     }
 

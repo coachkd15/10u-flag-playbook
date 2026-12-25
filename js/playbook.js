@@ -26,7 +26,7 @@
   FP.views.plays = function (el) {
     el.innerHTML = '<div class="page-head"><h1>10U Plays</h1><a class="btn small primary" href="#/edit/new">Add play</a></div>' +
       '<div class="play-grid">' + FP.store.plays().map(function (p) {
-        var tag = p.goalLine ? 'Goal line: ' + FP.versionLabels(p).join(', ') : p.action === 'reverse' ? 'Reverse, no tags' : p.versions.length ? 'All backfield tags' : 'Pass';
+        var tag = p.goalLine ? 'Goal line: ' + FP.versionLabels(p).join(', ') : FP.isReverse(p.action) ? 'F throws or runs, no tags' : p.versions.length ? 'All backfield tags' : 'Pass';
         return '<a class="play-card" href="#/play/' + esc(p.id) + '">' + FP.drawPlay(p, { mini: true }) +
           '<span class="play-card-text"><strong>' + esc(p.name) + '</strong><small>' + esc(tag) + '</small></span></a>';
       }).join('') + '</div>';
@@ -92,7 +92,7 @@
       play = Object.assign({}, FP.resolvePlay(base, version), { call: FP.callFor(base, version) });
       if (throwTo) play.reads = [throwTo].concat(base.reads.filter(function (r) { return r !== throwTo; }));
       el.querySelector('#call').textContent = play.call;
-      var noScramble = play.action === 'give' || play.action === 'jet';
+      var noScramble = FP.isRun(play.action);
       var show = scramble && !noScramble;
       el.querySelector('#field').innerHTML = FP.drawPlay(play, { scramble: show });
       anim = FP.createAnimator(el.querySelector('#field svg'), play, show, speed, function (state, text) {
@@ -116,7 +116,7 @@
           return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>';
         }).join('') + '</dl></section>' : '') +
         '<section class="panel">' + (play.summary ? '<p>' + esc(play.summary) + '</p>' : '') +
-        (play.action === 'give' || play.action === 'jet' ? '<p><b>Ball goes to F.</b></p>' : '<h3>Reads</h3><p class="muted">Tap a receiver to see the throw go there.</p><div class="read-list">' + base.reads.map(function (r, i) {
+        (FP.isRun(play.action) ? '<p><b>Ball goes to F.</b></p>' : '<h3>Reads</h3><p class="muted">Tap a receiver to see the throw go there.</p><div class="read-list">' + base.reads.map(function (r, i) {
           return '<button type="button" class="btn" data-throw="' + r + '" aria-pressed="' + (r === play.reads[0]) + '"><b>' + (i + 1) + '. ' + r + '</b> ' + esc(find(r).routeName || 'Route') + '</button>';
         }).join('') + '</div>') +
         (play.notes ? '<h3>Notes</h3><p class="pre">' + esc(play.notes) + '</p>' : '') + '</section>' +

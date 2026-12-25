@@ -150,33 +150,36 @@
         }
       },
       {
-        id: 'hurricanes', name: 'Hurricanes', callName: 'Hurricanes', action: 'reverse', goalLine: null, baseLabel: 'Base',
-        summary: 'Built-in double sweep and reverse. F sweeps right, Z comes back across on the reverse, X and Y cross deep over the top and C runs a 5-yard hitch. Full team timing play.',
-        notes: 'No backfield tags on this play.\nBall path shown: QB gives to F, F gives to Z on the reverse, Z stops and throws, with QB on the wheel first. The card does not say who throws, so check this with your install.',
+        id: 'hurricanes', name: 'Hurricanes', callName: 'Hurricanes', action: 'reverse', goalLine: null, baseLabel: 'F throws',
+        summary: 'Built-in double sweep and reverse. QB gives to Z coming left, Z gives to F going right, and F throws or runs. X and Y cross deep over the top and C runs a 5-yard hitch. Full team timing play.',
+        notes: 'No backfield tags on this play.\nBall path: QB to Z, Z to F, then F throws or runs.\nF has to throw from behind the line.',
         reads: ['QB', 'X', 'Y', 'C', 'H'],
         players: [
-          p('X', 4.3, -1, 'Deep cross right', [[7.2, 1.6], [8.2, 4.4], [10.6, 7.6], [15.8, 10.5]], [[12, 7.5]]),
-          p('H', 12, -1, 'Delay, then cross', [[10.7, 0.7], [14, 1.8], [18, 2.2], [22, 2.2]], [[16, 3.8]], { white: true, zig: 0, delay: 0.5 }),
-          p('C', 15, -1, '5-yard hitch', [[15, 5], [16.9, 3.9]], [[16, 11.5]]),
-          p('Y', 17.9, -1, 'Deep cross left', [[16.7, 0.7], [12, 1.7], [7.4, 3.2], [4.4, 6], [2.9, 10.3]], [[4.6, 7]]),
-          p('Z', 25.7, -1.5, 'Reverse, set and throw', [[22.5, -3], [18, -3.8], [11.2, -3.6]], [[6, -4.6]], { white: true, sit: true }),
-          p('F', 8.5, -3.8, 'Sweep right, give to Z', [[14.5, -4.7], [22, -4.4]], []),
-          p('QB', 15, -2.8, 'Give, then wheel', [[21.5, -2.2], [26, 1], [27.6, 4.8], [27.8, 9.5]], [[23, 7]], { white: true, delay: 1.5 })
+          p('X', 4.3, -1, 'Deep cross right', [[7.2, 1.6], [8.2, 4.4], [10.6, 7.6], [15.8, 10.5]], [[20, 8]]),
+          p('H', 12, -1, 'Delay, then cross', [[10.7, 0.7], [14, 1.8], [18, 2.2], [22, 2.2]], [[26, 3.8]], { white: true, zig: 0, delay: 0.5 }),
+          p('C', 15, -1, '5-yard hitch', [[15, 5], [16.9, 3.9]], [[18, 11.5]]),
+          p('Y', 17.9, -1, 'Deep cross left', [[16.7, 0.7], [12, 1.7], [7.4, 3.2], [4.4, 6], [2.9, 10.3]], [[8.5, 8]]),
+          p('Z', 25.7, -1.5, 'Take the give, give to F', [[22.5, -3], [18, -3.9], [11.2, -3.7]], [[8.5, -1.5], [6.5, 3]], { white: true, sit: true }),
+          p('F', 8.5, -3.8, 'Take it from Z, throw', [[14.5, -4.8], [22, -4.4]], [[26, -4]], { delay: 1.75 }),
+          p('QB', 15, -2.8, 'Give to Z, then wheel', [[21.5, -2.2], [26, 1], [27.6, 4.8], [27.8, 9.5]], [[26.5, 6]], { white: true, delay: 2.2 })
         ],
-        versions: [],
+        versions: [{
+          label: 'F runs', action: 'reverserun',
+          players: [p('F', 8.5, -3.8, 'Take it from Z, run', [[14.5, -4.8], [21, -4.3], [24.4, -1.5], [25.2, 5]], [], { delay: 1.75 })]
+        }],
         coaches: {
           kd: c(
-            ['C snaps and hitches at 5', 'Two clean exchanges: QB to F, then F to Z', 'QB carries out the give, then slips up the sideline'],
-            ['"Give, give, go!"', '"Squeeze it!"', '"QB: sneak out!"'],
-            ['The second exchange is rushed. Walk it until it is clean ten times', 'QB runs out before the give is finished. Hand it off first', 'F and Z collide. F stays deep, Z passes in front']),
+            ['C snaps and hitches at 5', 'Two clean exchanges: QB to Z, then Z to F', 'QB carries out the give, then slips up the sideline'],
+            ['"Give, give, go!"', '"Squeeze it!"', '"F: throw it or run it!"'],
+            ['The second exchange is rushed. Walk it until it is clean ten times', 'QB leaves before Z has the ball. Hand it off first', 'F leaves too early and misses Z. F waits until Z has the ball']),
           left: c(
-            ['Y crosses the field deep to this side', 'Z takes the reverse coming this way, then stops', 'Z gets their feet set to throw'],
-            ['"Y climb, Z set your feet!"', '"Z: stop, look, throw!"', '"Scramble! Y come back!"'],
-            ['Z throws on the run and misses. Stop first', 'Y runs flat across. Climb as you cross', 'Z crosses the line and cannot throw. Stay behind it']),
+            ['Y crosses the field deep to this side', 'Z takes the give from QB and brings it this way', 'Z gives to F coming the other way, then keeps moving like they still have it'],
+            ['"Y climb!"', '"Z: take it, give it!"', '"Scramble! Work back across!"'],
+            ['Z and F collide. Pick a side for the exchange and walk it', 'Y runs flat across. Climb as you cross', 'Z stops and watches after the give. Sell the fake']),
           right: c(
-            ['X crosses deep to this side without running into Y', 'H waits a count, then slides across shallow', 'QB comes up your sideline late'],
-            ['"X climb, H wait then go!"', '"QB: turn it up, look back!"', '"Scramble! Find Z!"'],
-            ['H leaves too early. Count "one" out loud', 'X and Y run into each other. X goes over the top', 'QB looks back too soon and slows down. Turn upfield first'])
+            ['X crosses deep to this side without running into Y', 'H waits a count, then slides across shallow', 'F comes your way with the ball while QB runs up your sideline'],
+            ['"X climb, H wait then go!"', '"F: eyes up! Open, throw it. Not open, run!"', '"QB: turn it up, look back!"'],
+            ['F crosses the line and then throws. Decide before the line', 'H leaves too early. Count "one" out loud', 'QB looks back too soon and slows down. Turn upfield first'])
         }
       },
       {
@@ -189,7 +192,7 @@
           p('H', 12.8, -1, 'Across the back line', [[12.8, 9.5], [14, 12.4], [16.5, 14], [26, 14]], [[20, 13.5]]),
           p('C', 15, -1, 'Curl, 2 yards in', [[15, 7.6], [15.8, 8.3], [16.8, 7.8], [17.1, 7]], [[12.5, 8]]),
           p('Y', 17.1, -1, 'Delay to left front pylon', [[17.1, 1.6], [16.6, 2.4], [2, 6.4]], [[2.8, 8.6]], { zig: 0 }),
-          p('Z', 25.3, -1, 'Up, then right side of end zone', [[26.2, 4], [26.3, 7.4], [28.8, 10.8]], [[23, 9]]),
+          p('Z', 25.3, -1, 'Corner to back pylon, then front pylon', [[25.3, 7], [28.5, 13.8], [28.5, 7]], [[23.5, 8.5]]),
           p('F', 20.8, -4.7, 'Carry, right to left', [[18.5, -6], [15, -6.4], [10, -6.3], [5.5, -4.8], [3.4, -1.8], [3, 3]], []),
           p('QB', 15, -3.7, 'Give behind', [[15, -5]], [])
         ],
@@ -210,9 +213,9 @@
             ['"X: in, wait, back pylon!"', '"Y: front pylon, hands ready!"', '"Scramble! Slide with the QB!"'],
             ['Y leaves right away. The delay is what gets Y open', 'X skips the hesitation. Sell it, then burst', 'X or Y steps out of bounds. Know where the pylon is']),
           right: c(
-            ['H runs up, then across the back line', 'Z runs up, then breaks to the right side of the end zone', 'Both run full speed on the give too'],
-            ['"H: ride the back line!"', '"Z: get in the end zone, then break!"', '"Scramble! Work back to the QB!"'],
-            ['H steps on the back line. Leave 2 yards', 'Z jogs on the run play. Clear your defender out', 'H turns across too early and runs into C. Get deep first'])
+            ['H runs up, then across the back line', 'Z runs the corner to the back pylon, then breaks to the front pylon', 'Both run full speed on the give too'],
+            ['"H: ride the back line!"', '"Z: back pylon, then front pylon!"', '"Scramble! Work back to the QB!"'],
+            ['H steps on the back line. Leave 2 yards', 'Z turns for the front pylon too early. Get all the way to the back pylon first', 'H turns across too early and runs into C. Get deep first'])
         }
       }
     ];

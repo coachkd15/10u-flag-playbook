@@ -40,7 +40,7 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 - Tap a card, then **Play**, **Pause** or **Replay**. Switch between `0.5x` and `1x` at any time.
 - **Scramble rules** adds dashed arrows. With it on, the animation runs the routes, breaks down, then everyone follows their scramble rule.
 - Tap **LEFT**, **RIGHT** or **COACH KD** on the field (or the buttons below it) for that coach's cues.
-- Use **Backfield tag** to switch a play to 1 Fake, 2 Give, Jet, Flash and so on. **2 Rams** has buttons for Give and Fake.
+- Use **Backfield tag** to switch a play to 1 Fake, 2 Give, Jet, Flash and so on. **2 Rams** has buttons for Give and Fake, and **Hurricanes** for F throws and F runs.
 - Tap a receiver under **Reads** to see the throw go there.
 
 ### Edit plays
@@ -78,15 +78,13 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 Plays are 7-on-7 (X, H, C, Y, Z, F, QB) and are drawn from Coach KD's play cards: **Miami, Dolphins, Panthers, Hurricanes** and **2 Rams** (goal line, ball on the 6).
 
 - **Backfield tags** go on every play except Hurricanes. 1 = F starts left, 2 = F starts right. Fake, Give, Jet (motion, give) and Flash (motion, fake). 2 Rams has 2 Give and 2 Fake.
+- **Hurricanes** goes QB to Z, Z to F, then F throws or runs. Each has its own button.
 - On 2 calls, Miami's mesh and hitch flip, the same as on the card.
 - **Scramble rules are not the team's own yet.** They are a common youth set, and the app says so. To change them, edit `SCRAMBLE_RULES` and `SCRAMBLE_NOTE` in `js/plays-data.js`, and each play's scramble arrows.
 
 Where the cards disagree with themselves, the app shows:
 - **Miami hitch:** 5 yards (one drawing says 3).
 - **Panthers switch:** Z on the post and Y on the wheel, as drawn (the text says the reverse).
-- **Hurricanes:** QB to F, F to Z, then Z throws. The card does not say who throws.
-- **2 Rams curl:** 2 yards inside the goal line, as written (the drawing stops short of it).
-- **2 Rams, Z:** breaks to the right side of the end zone, as drawn (the text says back pylon on one card and front pylon on the other).
 
 ## Files
 
