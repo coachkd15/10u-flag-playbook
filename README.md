@@ -82,10 +82,6 @@ Plays are 7-on-7 (X, H, C, Y, Z, F, QB) and are drawn from Coach KD's play cards
 - On 2 calls, Miami's mesh and hitch flip, the same as on the card.
 - **Scramble rules are not the team's own yet.** They are a common youth set, and the app says so. To change them, edit `SCRAMBLE_RULES` and `SCRAMBLE_NOTE` in `js/plays-data.js`, and each play's scramble arrows.
 
-Where the cards disagree with themselves, the app shows:
-- **Miami hitch:** 5 yards (one drawing says 3).
-- **Panthers switch:** Z on the post and Y on the wheel, as drawn (the text says the reverse).
-
 ## Files
 
 ```

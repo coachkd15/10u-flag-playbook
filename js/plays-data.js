@@ -123,7 +123,7 @@
       {
         id: 'panthers', name: 'Panthers', callName: 'Panthers', action: 'pass', goalLine: null, baseLabel: 'Base',
         summary: 'Vertical stretch concept. The left side runs go, out, flat. The right side runs a post-wheel switch.',
-        notes: 'QB picks a side before the snap.\nLeft: X go, H out, C flat.\nRight: Z post, Y wheel.\nThe card\'s drawing has Z on the post and Y on the wheel. Its text says the reverse. This follows the drawing.',
+        notes: 'QB picks a side before the snap.\nLeft: X go, H out, C flat.\nRight: Z post, Y wheel.',
         reads: ['X', 'H', 'C', 'Z', 'Y'],
         players: [
           p('X', 4.3, -1, 'Go', [[4.3, 12.5]], [[9, 9]]),
