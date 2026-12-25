@@ -23,8 +23,14 @@
     el.querySelectorAll('[data-version]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.version) === version)); });
   };
 
+  FP.sideTabs = function (on) {
+    return '<div class="segment side-tabs" role="group" aria-label="Offense or defense">' + [['plays', 'Offense'], ['defense', 'Defense']].map(function (t) {
+      return '<a href="#/' + t[0] + '"' + (t[0] === on ? ' aria-current="page"' : '') + '>' + t[1] + '</a>';
+    }).join('') + '</div>';
+  };
+
   FP.views.plays = function (el) {
-    el.innerHTML = '<div class="page-head"><h1>10U Plays</h1><a class="btn small primary" href="#/edit/new">Add play</a></div>' +
+    el.innerHTML = FP.sideTabs('plays') + '<div class="page-head"><h1>10U Plays</h1><a class="btn small primary" href="#/edit/new">Add play</a></div>' +
       '<div class="play-grid">' + FP.store.plays().map(function (p) {
         var tag = p.goalLine ? 'Goal line: ' + FP.versionLabels(p).join(', ') : FP.isReverse(p.action) ? 'F throws or runs, no tags' : p.versions.length ? 'All backfield tags' : 'Pass';
         return '<a class="play-card" href="#/play/' + esc(p.id) + '">' + FP.drawPlay(p, { mini: true }) +

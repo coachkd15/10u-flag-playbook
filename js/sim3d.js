@@ -44,14 +44,14 @@
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 70);
     });
   }
-  function tag(text, ring) {
+  function tag(text, ring, light) {
     var wide = text.length > 2;
     var map = canvasTexture(wide ? 320 : 128, 128, function (g, w) {
       g.beginPath();
       if (wide) g.rect(8, 24, w - 16, 80); else g.arc(64, 64, 54, 0, 7);
-      g.fillStyle = wide ? GOLD : '#1237a8'; g.fill();
+      g.fillStyle = wide ? GOLD : light ? '#fff' : '#1237a8'; g.fill();
       g.lineWidth = 11; g.strokeStyle = wide ? NAVY : ring; g.stroke();
-      g.fillStyle = wide ? NAVY : '#fff'; g.font = '900 ' + (wide ? 50 : text.length > 1 ? 52 : 68) + 'px system-ui, sans-serif';
+      g.fillStyle = wide || light ? NAVY : '#fff'; g.font = '900 ' + (wide ? 50 : text.length > 1 ? 52 : 68) + 'px system-ui, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 68);
     });
     var s = new T.Sprite(new T.SpriteMaterial({ map: map, depthTest: false }));
@@ -102,7 +102,7 @@
       return { shoulder: shoulder, elbow: elbow };
     });
     if (o.letter) {
-      var m = new T.MeshBasicMaterial({ map: letter(o.letter, GOLD), transparent: true });
+      var m = new T.MeshBasicMaterial({ map: letter(o.letter, o.ink), transparent: true });
       part(new T.PlaneGeometry(0.34, 0.34), m, 0, 1.03, 0.137);
       part(new T.PlaneGeometry(0.34, 0.34), m, 0, 1.03, -0.137).rotation.y = Math.PI;
       [-1, 1].forEach(function (s) { /* flags */
@@ -221,8 +221,8 @@
       Object.keys(men).forEach(function (id) { free(men[id].root); free(men[id].tag); });
       men = {};
       play.players.forEach(function (q, i) {
-        var m = person({ skin: SKIN[i], shirt: ROYAL, pants: '#f4f6ff', cap: NAVY, letter: q.id, size: 1.3 });
-        m.tag = tag(q.id, q.white ? '#ffffff' : GOLD);
+        var m = person({ skin: SKIN[i % 7], shirt: q.off ? '#eef0f4' : ROYAL, pants: q.off ? '#5b6270' : '#f4f6ff', cap: q.off ? '#5b6270' : NAVY, letter: q.label || (q.off ? 'O' : q.id), ink: q.off ? NAVY : GOLD, size: 1.3 });
+        m.tag = tag(q.label || (q.off ? 'O' : q.id), q.off ? NAVY : q.white ? '#ffffff' : GOLD, q.off);
         men[q.id] = m;
         scene.add(m.root, m.tag);
       });
@@ -248,10 +248,10 @@
       play.players.forEach(function (q) {
         var m = men[q.id], p = tl.pos(q.id, t), a = tl.pos(q.id, Math.max(0, t - 0.04)), n = tl.pos(q.id, t + 0.04);
         var dx = n.x - a.x, dy = n.y - a.y, pace = Math.min(1, Math.hypot(dx, dy) / 0.08 / 5.5);
-        var want = 0; /* face downfield */
+        var ahead = q.def ? Math.PI : 0, want = ahead; /* offense faces downfield, defense faces the ball */
         if (pace > 0.08) want = Math.atan2(-dx, dy);
         else if (Math.hypot(p.x - q.x, p.y - q.y) > 1 && b.by !== q.id) want = Math.atan2(-(b.x - p.x), b.y - p.y); /* look for the ball */
-        if (frameState.idle) { pace = 0; want = 0; }
+        if (frameState.idle) { pace = 0; want = ahead; }
         if (q.id === 'QB' && dy < 0 && Math.abs(dx) < 0.01) want = 0; /* backpedal */
         var r = turn(m.yaw, want, k);
         m.yaw = r.yaw;
@@ -267,7 +267,7 @@
         ball.position.set(b.x - 15 - Math.sin(h.yaw) * 0.42, 1.3, -b.y - Math.cos(h.yaw) * 0.42);
         ball.rotation.set(0, h.yaw + 1.2, 0);
       } else {
-        var f = tl.ball(t + 0.02), snap = b.from === 'C';
+        var f = tl.ball(t + 0.02), snap = b.part !== undefined;
         ball.position.set(b.x - 15, snap ? 0.25 + b.part * 1.05 : 1.6 + b.lift * 2.6, -b.y);
         ball.rotation.set(0, snap ? 0 : Math.atan2(-(f.x - b.x), f.y - b.y), t * 14);
       }
@@ -275,7 +275,8 @@
     }
 
     function placeCamera(dt) {
-      var s = SPOTS[view];
+      /* The defense lines up deeper, so that camera backs up. */
+      var s = play.defense && view === 'defense' ? [0, 13, -36, 0, 0, -5] : SPOTS[view];
       if (s) { wantEye.set(s[0], s[1], s[2]); wantLook.set(s[3], s[4], s[5]); }
       else {
         var m = men[view], dx = -Math.sin(m.yaw), dz = -Math.cos(m.yaw), p = m.root.position;
@@ -357,7 +358,7 @@
       camera: function (name) {
         view = SPOTS[name] || men[name] ? name : 'kd';
         spin = tilt = 0; zoom = 1;
-        canvas.setAttribute('aria-label', '3D view: ' + FP.CAMERAS.find(function (c) { return c[0] === view; })[1]);
+        canvas.setAttribute('aria-label', '3D view: ' + (FP.CAMERAS.find(function (c) { return c[0] === view; }) || [0, 'Follow player'])[1]);
         need();
       },
       destroy: function () {

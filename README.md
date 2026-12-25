@@ -76,6 +76,10 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 - **Export JSON** saves all plays and practice templates to a file. **Import JSON** merges a file in, or replaces everything.
 - Export after big changes. Deleting the app or clearing browser data deletes your saved plays.
 
+## Defense
+
+On **Plays**, tap **Defense** to see the lineup and how the coverage kicks to the action, left or right, in 2D or 3D. It is drawn from Coach KD's cards.
+
 ## Player rotation
 
 1. Open **Rotation**, type your players' first names and tap **Add players**.
@@ -107,6 +111,7 @@ icons/                  App icons
 js/util.js              Shared helpers, dialogs, messages
 js/sim3d.js             3D view (loads js/vendor/three.min.js, MIT license, when first used)
 js/rotation.js          Player rotation: roster, lineups, next-up list, sharing
+js/defense.js           Defense lineup and coverage
 js/plays-data.js        Built-in plays, coach cues, scramble rules
 js/drills-data.js       Built-in practice templates
 js/storage.js           Saving, checking and importing data

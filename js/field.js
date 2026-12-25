@@ -98,11 +98,23 @@
       '<path d="M' + PAD + ' ' + Y(0) + 'h300" stroke="#ffd11a" stroke-width="3.500"/>';
   }
 
+  /* Coverage zones, the 7-yard line, and the dashed "peel" line on the defense screen. */
+  function defense(play) {
+    var s = '<path d="M' + PAD + ' ' + Y(7) + 'h300" stroke="#ffd11a" stroke-width="2" stroke-dasharray="8 6"/>' +
+      '<text x="' + (PAD + 296) + '" y="' + (Y(7) + 13) + '" text-anchor="end" font-size="11" font-weight="800" fill="#ffd11a">7 yd</text>';
+    s += play.zones.map(function (z) {
+      return '<ellipse cx="' + X(z[0]) + '" cy="' + Y(z[1]) + '" rx="' + z[2] * SX / 2 + '" ry="' + z[3] * SY / 2 + '" fill="#ffd11a" fill-opacity=".2" stroke="#fff" stroke-opacity=".85" stroke-width="2"/>';
+    }).join('');
+    return s + (play.hint ? line(play.hint, WHITE, 3, true) : '');
+  }
+
   function marker(q) {
+    if (q.id === 'BALL') return '<g data-player="BALL" transform="translate(' + X(q.x) + ' ' + Y(q.y) + ')"><rect x="-8" y="-8" width="16" height="16" fill="#fff" stroke="#0b1f5c" stroke-width="2.500"/></g>';
+    var fill = q.off ? '#fff' : '#1237a8', ink = q.off ? '#0b1f5c' : '#fff', label = q.label || q.id;
     return '<g data-player="' + q.id + '" transform="translate(' + X(q.x) + ' ' + Y(q.y) + ')">' +
-      '<circle r="11" fill="#1237a8" stroke="' + (q.white ? WHITE : GOLD) + '" stroke-width="2.500"/>' +
-      '<text y="4.200" text-anchor="middle" font-size="' + (q.id.length > 1 ? 10.5 : 12.5) +
-      '" font-weight="900" fill="#fff">' + q.id + '</text></g>';
+      '<circle r="11" fill="' + fill + '" stroke="' + (q.off ? '#0b1f5c' : q.white ? WHITE : GOLD) + '" stroke-width="2.500"/>' +
+      '<text y="4.200" text-anchor="middle" font-size="' + (label.length > 1 ? 10.5 : 12.5) +
+      '" font-weight="900" fill="' + ink + '">' + label + '</text></g>';
   }
 
   function badge(key, cx, cy, w, h, big, small) {
@@ -190,7 +202,7 @@
 
   /* Turf and route lines only, for the ground in the 3D view. */
   FP.groundSvg = function (play, scramble) {
-    var s = turf(play, true) + los(), paths = scramble && FP.scrambles(play);
+    var s = turf(play, true) + los() + (play.defense ? defense(play) : ''), paths = scramble && FP.scrambles(play);
     s += '<g' + (scramble ? ' opacity=".5"' : '') + '>' + play.players.map(function (q) {
       return line(zigzag(FP.routeOf(q), q.zig), q.white ? WHITE : GOLD, 3.5, false, q.sit);
     }).join('') + '</g>';
@@ -204,6 +216,7 @@
     var edit = opts.edit;
     var s = turf(play);
     s += los();
+    if (play.defense) s += defense(play);
     s += '<g' + (opts.scramble ? ' opacity=".5"' : '') + '>' + play.players.map(function (q) {
       var dim = edit && edit.id !== q.id;
       return '<g' + (dim ? ' opacity=".4"' : '') + '>' + line(zigzag(FP.routeOf(q), q.zig), q.white ? WHITE : GOLD, 4, false, q.sit) + '</g>';
@@ -215,7 +228,7 @@
         return '<g' + (dim ? ' opacity=".4"' : '') + '>' + line(paths[q.id].path, q.white ? WHITE : GOLD, 3.5, true) + '</g>';
       }).join('') + '</g>';
     }
-    if (!opts.mini) {
+    if (!opts.mini && !play.defense) {
       s += '<text x="' + (PAD + 296) + '" y="' + (Y(0) - 6) + '" text-anchor="end" font-size="9" font-weight="800" fill="#ffd11a" stroke="#0a3317" stroke-width="2.500" paint-order="stroke">LINE OF SCRIMMAGE</text>';
     }
     var word = { give: 'GIVE', jet: 'JET: GIVE', fake: 'FAKE', flash: 'FLASH: FAKE' }[play.action];
@@ -243,11 +256,11 @@
       }).join('');
     } else if (!opts.mini) {
       s += '<g data-ball visibility="hidden"><ellipse rx="7" ry="4.500" fill="#8a4a1f" stroke="#fff" stroke-width="1.600"/><path d="M-3 0h6" stroke="#fff" stroke-width="1.300"/></g>';
-      s += badge('left', 25, Y(-1), 44, 48, 'LEFT', 'COACH');
-      s += badge('right', 375, Y(-1), 44, 48, 'RIGHT', 'COACH');
-      s += badge('kd', 200, Y(-10.3), 104, 32, 'COACH KD');
+      if (!play.defense) s += badge('left', 25, Y(-1), 44, 48, 'LEFT', 'COACH');
+      if (!play.defense) s += badge('right', 375, Y(-1), 44, 48, 'RIGHT', 'COACH');
+      if (!play.defense) s += badge('kd', 200, Y(-10.3), 104, 32, 'COACH KD');
     }
-    var top = play.goalLine ? Y(17.6) : Y(13.8); /* no need to show empty grass */
+    var top = play.goalLine || play.defense ? Y(17.6) : Y(13.8); /* no need to show empty grass */
     var box = opts.mini || opts.names ? PAD + ' ' + top + ' 300 ' + (Y(-8.5) - top) : '0 ' + top + ' ' + W + ' ' + (H - top);
     return '<svg class="field" viewBox="' + box + '" ' + (opts.mini ? 'aria-hidden="true"' :
       'role="group" aria-label="' + FP.esc(play.name) + ' field diagram"') + '>' + s + '</svg>';

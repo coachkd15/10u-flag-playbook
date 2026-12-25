@@ -128,7 +128,7 @@
   /* svg is the 2D drawing, or a function(timeline, t) that draws the 3D view.
      onChange(state, caption) where state is 'idle', 'playing', 'paused' or 'done'. */
   FP.createAnimator = function (svg, play, scramble, speed, onChange) {
-    var tl = FP.buildTimeline(play, scramble);
+    var tl = play.timeline ? play.timeline() : FP.buildTimeline(play, scramble);
     var flat = typeof svg !== 'function';
     var ballEl = flat && svg.querySelector('[data-ball]');
     var els = !flat ? [] : play.players.map(function (q) { return [q.id, svg.querySelector('[data-player="' + q.id + '"]')]; });
