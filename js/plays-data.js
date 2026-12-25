@@ -23,10 +23,11 @@
   /* ---------- backfield tags ---------- */
   FP.TAG_HELP = [
     ['1 / 2', '1 = F starts left. 2 = F starts right.'],
-    ['Fake', 'F crosses behind the QB. QB fakes the handoff, then drops to pass.'],
+    ['Fake', 'F crosses behind the QB. QB fakes the handoff, then slides away from F to pass.'],
     ['Give', 'F crosses behind the QB, takes the handoff and carries it across. F is now the main QB.'],
     ['Jet', 'F goes in motion before the snap. QB gives behind. F is now the main QB.'],
     ['Flash', 'F goes in motion before the snap. QB fakes behind.'],
+    ['After every tag', 'QB slides away from F.'],
     ['After a Give or Jet', 'F can run, throw, or throw it back to QB. The throw back starts the scramble rules.']
   ];
 
@@ -37,8 +38,10 @@
     var start = m([[8, -4.5]])[0];
     var f = p('F', start[0], start[1], (run ? 'Carry, ' : 'Fake, ') + (side === 1 ? 'left to right' : 'right to left'),
       m(run ? [[11, -5.6], [15, -6], [19, -5.6], [23.5, -4], [26.6, -1], [27.6, 4]] : [[11, -5.6], [15, -6], [19, -5.7], [22.6, -5]]));
-    var qb = run ? p('QB', 15, -4.5, 'Give behind', [])
-      : p('QB', 15, -4.5, 'Fake behind, drop', [[15, -7]], { delay: 1.8 });
+    /* After every exchange, QB slides to the side F came from, away from F.
+       On Jet and Flash the exchange comes sooner after the snap. */
+    var early = action === 'jet' || action === 'flash';
+    var qb = p('QB', 15, -4.5, (run ? 'Give' : 'Fake') + ' behind, slide away', m([[12.5, -5.4], [9, -6.5]]), { delay: early ? 0.75 : 1.5 });
     return [f, qb];
   }
   /* side2: players that change when F is on the right */
@@ -80,8 +83,8 @@
         ]),
         coaches: {
           kd: c(
-            ['C snaps, runs to 5, then turns to find the ball', 'QB looks mesh, then hitch, then corner', 'On a tag: F and QB sell the exchange the same way every time', 'On a Give or Jet: F is the main QB. QB slides away from F, ready for the throw back'],
-            ['"Mesh, hitch, corner!"', '"F: cross behind the QB!"', '"Fake it, then drop!"'],
+            ['C snaps, runs to 5, then turns to find the ball', 'QB looks mesh, then hitch, then corner', 'On a tag: F and QB sell the exchange the same way every time', 'After every tag, QB slides away from F', 'On a Give or Jet: F is the main QB. QB stays ready for the throw back'],
+            ['"Mesh, hitch, corner!"', '"F: cross behind the QB!"', '"Fake it, then slide away!"'],
             ['C turns around at 3 yards. The hitch is at 5, so set a cone there', 'QB skips to the deep corner first. Make them say "mesh, hitch, corner" on every rep', 'F crosses in front of the QB. The exchange is always behind']),
           left: c(
             ['Z crosses to your side, shoulder to shoulder with X', 'H stays straight up the stem before breaking to the corner', 'On 1 calls Z goes under. On 2 calls Z goes over'],
@@ -109,7 +112,7 @@
         versions: FP.tagVersions(),
         coaches: {
           kd: c(
-            ['C snaps and gets to the flat right away', 'QB reads the right side high to low, then comes back to the X dig', 'On a tag: F and QB sell the exchange the same way every time', 'On a Give or Jet: F is the main QB. QB slides away from F, ready for the throw back'],
+            ['C snaps and gets to the flat right away', 'QB reads the right side high to low, then comes back to the X dig', 'On a tag: F and QB sell the exchange the same way every time', 'After every tag, QB slides away from F', 'On a Give or Jet: F is the main QB. QB stays ready for the throw back'],
             ['"Corner, snag, flat, dig!"', '"High to low!"', '"C: snap and go flat!"'],
             ['QB throws to the snag while Z is still moving. Wait for Z to sit', 'C drifts upfield. Stay low in the flat', 'QB never looks back left. Call "dig!" when X is open']),
           left: c(
@@ -138,7 +141,7 @@
         versions: FP.tagVersions(),
         coaches: {
           kd: c(
-            ['C snaps and gets flat to the left now', 'QB picks a side before the snap: post and wheel right, or go, out and flat left', 'On a tag: F and QB sell the exchange the same way every time', 'On a Give or Jet: F is the main QB. QB slides away from F, ready for the throw back'],
+            ['C snaps and gets flat to the left now', 'QB picks a side before the snap: post and wheel right, or go, out and flat left', 'On a tag: F and QB sell the exchange the same way every time', 'After every tag, QB slides away from F', 'On a Give or Jet: F is the main QB. QB stays ready for the throw back'],
             ['"Pick your side, then read it!"', '"Go, out, flat!"', '"Post, then wheel!"'],
             ['QB tries to read the whole field. One side only', 'QB underthrows the go. Throw it early and high', 'C waits after the snap. Snap and get flat']),
           left: c(
@@ -196,18 +199,18 @@
           p('Y', 17.1, -1, 'Delay to left front pylon', [[17.1, 1.6], [16.6, 2.4], [2, 6.4]], { zig: 0 }),
           p('Z', 25.3, -1, 'Corner to back pylon, then front pylon', [[25.3, 7], [28.5, 13.8], [28.5, 7]]),
           p('F', 20.8, -4.7, 'Carry, right to left', [[18.5, -6], [15, -6.4], [10, -6.3], [5.5, -4.8], [3.4, -1.8], [3, 3]]),
-          p('QB', 15, -3.7, 'Give behind', [[15, -5]])
+          p('QB', 15, -4.6, 'Give behind, slide away', [[17.5, -5.5], [21, -6.5]], { delay: 1.3 })
         ],
         versions: [{
           label: '2 Fake', action: 'fake',
           players: [
             p('F', 20.8, -4.7, 'Fake, right to left', [[18.5, -6], [15, -6.4], [7.2, -6.4]]),
-            p('QB', 15, -3.7, 'Fake behind, set', [[15, -5]])
+            p('QB', 15, -4.6, 'Fake behind, slide away', [[17.5, -5.5], [21, -6.5]], { delay: 1.3 })
           ]
         }],
         coaches: {
           kd: c(
-            ['QB hands or fakes behind to F coming from the right', 'On the fake, QB sets right away and looks at Y first', 'C gets 2 yards inside the goal line before curling'],
+            ['QB hands or fakes behind to F coming from the right', 'After the give or the fake, QB slides away from F', 'On the fake, QB looks at Y first', 'C gets 2 yards inside the goal line before curling'],
             ['"Y, C, X, H, Z!"', '"Give: get outside! Fake: freeze them!"', '"C: two yards in, then turn!"'],
             ['The give and the fake look different. Same steps on both', 'QB stands and watches after the give. Slide away from F, ready for the throw back', 'QB waits for the back of the end zone. Y at the front pylon is first', 'C curls short of the goal line. A catch there is not a score']),
           left: c(
@@ -229,7 +232,7 @@
     ['Short route, away from the new QB', 'Run to where the new QB can see you.'],
     ['Deep route, away from the new QB', 'Run to the post.'],
     ['Short route, new QB\'s side', 'Work to the sideline, then run up the field.'],
-    ['Deep or intermediate route, new QB\'s side', 'Come back to the new QB, or match their movement.']
+    ['Deep or intermediate route, new QB\'s side', 'Come back to the new QB (not the first one), or match their movement.']
   ];
 
   FP.newPlay = function () {

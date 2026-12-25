@@ -90,6 +90,7 @@ Plays are 7-on-7 (X, H, C, Y, Z, F, QB) and are drawn from Coach KD's play cards
 - **Backfield tags** go on every play except Hurricanes. 1 = F starts left, 2 = F starts right. Fake, Give, Jet (motion, give) and Flash (motion, fake). 2 Rams has 2 Give and 2 Fake.
 - **Hurricanes** goes QB to Z, Z to F, then F throws or runs. Each has its own button.
 - On 2 calls, Miami's mesh and hitch flip, the same as on the card.
+- After every tag, QB slides away from F.
 - **Give and Jet** make F the main QB and QB the second QB. The buttons under the field show F running, throwing, or throwing back to QB.
 - **Scramble rules** are Coach KD's two-QB rules. The scramble starts when the QB with the ball throws to the other one (QB to F, or F back to QB after a Give or Jet), and each receiver's path depends on route depth and which side the new QB is on. The wording is `SCRAMBLE_RULES` in `js/plays-data.js` and the paths come from `FP.scrambles` in `js/field.js`.
 

@@ -128,7 +128,7 @@
   /* Whoever does not have the ball is the new QB: F on most plays, QB after a Give or Jet. */
   FP.newQb = function (play) { return FP.fHasBall(play.action) ? 'QB' : 'F'; };
 
-  /* Two-QB scramble. F is the new QB on whichever side F ends up. After a Give or Jet, QB slides
+  /* Two-QB scramble. F is the new QB on whichever side F ends up. After a Give or Jet, QB has slid
      away from F and is the new QB on that side.
      Returns { id: { path, rule } }. A path drawn by hand in the editor wins over the rule. */
   FP.scrambles = function (play) {
@@ -142,7 +142,7 @@
 
     play.players.forEach(function (q) {
       if (back && q.id === 'F') out.F = { rule: '', path: [] };
-      else if (back && q.id === 'QB') out.QB = { rule: 'New QB', path: [{ x: flip(21.5), y: Math.max(-8.5, Math.min(ends.QB.y, ends.F.y) - 1.5) }] };
+      else if (back && q.id === 'QB') out.QB = { rule: 'New QB', path: [{ x: flip(Math.min(25, flip(ends.QB.x) + 1.5)), y: Math.max(-8.5, Math.min(ends.QB.y, ends.F.y) - 1) }] };
       else if (q.id === 'F') {
         /* Drifts a little deeper than the first QB, so the throw goes backward. */
         out.F = { rule: 'New QB', path: [{ x: flip(fx), y: Math.max(-8.5, Math.min(ends.F.y, ends.QB.y < 0 ? ends.QB.y - 0.5 : ends.F.y)) }] };
@@ -154,17 +154,23 @@
         groups[same ? (short ? 'up' : 'back') : (short ? 'away' : 'post')].push(q.id);
       }
     });
+    var spot = out[FP.newQb(play)].path[0], nx = flip(spot.x);
+    /* Leave room along the sideline when two short routes are turning up it. */
+    var edge = groups.up.length > 1 && !goal ? 24 : 29;
     /* Players with the same rule get their own lane, closest to the new QB's sideline first. */
     Object.keys(groups).forEach(function (g) {
       groups[g].sort(function (a, b) { return flip(ends[b].x) - flip(ends[a].x); }).forEach(function (id, i) {
         var e = ends[id], ex = flip(e.x), path, rule;
         if (g === 'up') {
-          var lane = 28.3 - i * 2.7;
+          var lane = 28.3 - i * 2.2;
           rule = 'Sideline, then up the field';
-          path = [{ x: lane, y: e.y + 1 }, { x: lane, y: (goal ? goal + 7.5 : 12) - i * 1.8 }];
+          path = [{ x: lane, y: e.y + (goal ? 2.5 : 1) }, { x: lane, y: (goal ? goal + 7.5 : 12) - i * 1.8 }];
         } else if (g === 'back') {
           rule = 'Come back to the new QB, or match them';
-          path = [{ x: 20 - i * 3.7, y: goal ? goal + 4.5 : 6.8 }];
+          /* Straight at the new QB. Near the goal line they stay in the end zone and slide toward them. */
+          var stop = goal ? FP.clamp(e.y, goal + 1, goal + 5.5) : Math.min(6.5, e.y - 1);
+          var bx = Math.min((ex + nx) / 2, edge - i * 3);
+          path = [{ x: bx, y: stop }];
         } else if (g === 'away') {
           rule = 'Get where the new QB can see you';
           path = [{ x: Math.max(ex + 3, 17 - i * 4.5), y: goal ? goal + 2 : 4.6 - i * 2 }];
