@@ -15,8 +15,14 @@
     if (!ok || !raw.blocks[raw.idx] || typeof raw.remaining !== 'number' || (raw.running && !(raw.endAt > 0))) return null;
     return raw;
   }
+  var root = null;
   var s = restore(store.read('session')) || fromPlan(store.plans()[0]);
   function save() { store.write('session', s); }
+  /* A rescan can open the app in a second tab, so take the newest saved timer before acting. */
+  function reload() {
+    var saved = restore(store.read('session'));
+    if (saved && JSON.stringify(saved) !== JSON.stringify(s)) { s = saved; if (root) drawAll(); }
+  }
   function left() { return s.running ? Math.max(0, (s.endAt - Date.now()) / 1000) : s.remaining; }
   function run(seconds) { s.remaining = seconds; s.endAt = Date.now() + seconds * 1000; s.running = true; s.started = true; s.expired = false; }
 
@@ -119,6 +125,7 @@
   };
 
   function tick() {
+    if (s.running && Date.now() >= s.endAt) reload();
     if (s.running && Date.now() >= s.endAt) {
       if (store.settings.autoNext) {
         /* Catches up through several blocks if the phone was asleep. */
@@ -135,13 +142,16 @@
   }
 
   /* ---------- drawing ---------- */
-  var root = null;
   function changed() {
     save();
     keepAwake();
     if (root) drawAll();
     paint();
+    if (FP.onTimerChange) FP.onTimerChange();
   }
+
+  FP.timerSession = function () { return Object.assign(FP.clone(s), { remaining: left() }); };
+  FP.adoptTimer = function (next) { unlockAudio(); s = next; changed(); };
 
   function paint() {
     var chip = document.getElementById('mini-timer'), now = FP.clock(left());
@@ -175,6 +185,7 @@
     q('#next').textContent = s.idx === s.blocks.length - 1 ? 'Finish' : 'Next block';
     q('#next').disabled = s.done;
     q('#plus').disabled = s.done;
+    q('#share').disabled = s.done;
     q('#prev').disabled = s.idx === 0 || s.done;
     q('#blocks').innerHTML = s.blocks.map(function (o, i) {
       var state = s.done || i < s.idx ? 'past' : i === s.idx ? 'now' : '';
@@ -190,6 +201,7 @@
       '<div class="track"><i id="bar"></i></div><p id="rest"></p></section>' +
       '<div class="timer-buttons"><button type="button" class="btn primary huge" id="sp"></button>' +
       '<button type="button" class="btn huge2" id="plus">+1 min</button><button type="button" class="btn huge2 blue" id="next"></button></div></div>' +
+      '<div class="stack"><button type="button" class="btn wide" id="share">Share timer with coaches</button></div>' +
       '<section class="panel"><h2>Coaching notes</h2><p class="pre" id="notes"></p></section>' +
       '<section class="panel"><h2>Practice script</h2><ol class="block-list" id="blocks"></ol>' +
       '<div class="pair"><button type="button" class="btn" id="prev">Previous block</button><button type="button" class="btn" id="reset">Restart practice</button></div></section>' +
@@ -205,6 +217,7 @@
       else if (t.id === 'plus') actions.addMinute();
       else if (t.id === 'prev') actions.prev();
       else if (t.id === 'reset') actions.reset();
+      else if (t.id === 'share') { unlockAudio(); FP.openShare(); }
       else if (t.id === 'test') { FP.beep(); var on = store.settings.sound; store.settings.sound = false; alarm('This is a test'); store.settings.sound = on; }
       else if (t.dataset.jump) {
         var i = Number(t.dataset.jump);
@@ -225,8 +238,9 @@
   FP.startTimerLoop = function () {
     setInterval(tick, 200);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') { tick(); keepAwake(); }
+      if (document.visibilityState === 'visible') { reload(); tick(); keepAwake(); }
     });
+    window.addEventListener('storage', function (e) { if (e.key === 'fp10u.session') { reload(); keepAwake(); paint(); } });
     tick();
     keepAwake();
   };

@@ -55,6 +55,14 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 - The timer follows the real clock, so it is still right after the phone locks. **A locked phone cannot beep**, though. The app keeps the screen on while the timer runs where the phone allows it.
 - **No beep on iPhone?** Turn off silent mode and turn up the volume.
 
+### Share the timer
+- Start practice, then tap **Share timer with coaches** on the Timer tab. Other coaches scan the QR code with their camera, or open the link you send, and tap **Join timer**.
+- Each phone then counts down by its own clock. Phones that set their time automatically should agree to within about a second.
+- **Phones are not connected after that.** If you pause, add time or change blocks, share again and have them rescan.
+- Coaching notes are not in the code. Each phone shows its own notes for blocks with the same name. Use Export and Import to share edited notes.
+- On iPhone the link opens in Safari, not the Home Screen app. Coaches need a signal unless they have opened the app in Safari before.
+- Sharing works only from the hosted address, not from a file on a computer.
+
 ### Practice plan
 - Change the order with the arrows, change minutes with + and −, and open **Notes** to edit coaching points.
 - **Save** updates the template. **Save as new** makes another one. **Run this practice** sends it to the timer.
@@ -88,6 +96,8 @@ js/animation.js         Moves players and the ball
 js/playbook.js          Play list and play view
 js/editor.js            Play editor
 js/timer.js             Practice timer
+js/share.js             Timer link, QR code and join screen
+js/vendor/qrcode.js     QR code generator by Kazuhiko Arase (MIT license)
 js/planner.js           Practice plan builder
 js/settings.js          Backup and setup
 js/app.js               Navigation, theme, startup
