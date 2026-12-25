@@ -124,11 +124,11 @@
       {
         id: 'panthers', name: 'Panthers', callName: 'Panthers', action: 'pass', goalLine: null, baseLabel: 'Base',
         summary: 'Vertical stretch concept. The left side runs go, out, flat. The right side runs a post-wheel switch.',
-        notes: 'QB picks a side before the snap.\nLeft: X go, H out, C flat.\nRight: Z post, Y wheel.',
+        notes: 'QB picks a side before the snap.\nLeft: X go, H 10-yard out, C flat.\nRight: Z post, Y wheel.',
         reads: ['X', 'H', 'C', 'Z', 'Y'],
         players: [
           p('X', 4.3, -1, 'Go', [[4.3, 12.5]]),
-          p('H', 12.2, -1, 'Out', [[13, 2], [13, 5.3], [8, 5.3]]),
+          p('H', 12.2, -1, '10-yard out', [[13, 2], [13, 10], [8, 10]]),
           p('C', 15, -1, 'Flat left', [[12, 0.9], [7, 1.3]], { white: true, delay: 0.2 }),
           p('Y', 17.8, -1, 'Wheel', [[18.6, 0.6], [22.6, 1.5], [25.2, 3.8], [26, 7], [26, 11.5]], { white: true, delay: 0.3 }),
           p('Z', 25.7, -1, 'Post', [[24.3, 1.5], [24.2, 4.6], [16.5, 10]], { white: true }),
@@ -141,9 +141,9 @@
             ['"Pick your side, then read it!"', '"Go, out, flat!"', '"Post, then wheel!"'],
             ['QB tries to read the whole field. One side only', 'QB underthrows the go. Throw it early and high', 'C waits after the snap. Snap and get flat']),
           left: c(
-            ['X runs full speed to take the top off', 'H breaks out sharply at 5, underneath X', 'C arrives low in the flat'],
-            ['"X go, H out at 5!"', '"X: run by them!"', '"Scramble! Where is the new QB?"'],
-            ['X jogs when the ball goes right. Full speed every rep', 'H rounds the out. Plant at 5 and snap the head around', 'H and C end up at the same depth. H at 5, C low']),
+            ['X runs full speed to take the top off', 'H runs to 10, then breaks out sharply, underneath X', 'C arrives low in the flat'],
+            ['"X go, H out at 10!"', '"X: run by them!"', '"Scramble! Where is the new QB?"'],
+            ['X jogs when the ball goes right. Full speed every rep', 'H breaks early or rounds the out. Set a cone at 10, plant and snap the head around', 'H and C end up at the same depth. H at 10, C low']),
           right: c(
             ['Z gets vertical first and breaks to the post', 'Y passes underneath, then turns up the sideline', 'The switch happens past the line, not behind it'],
             ['"Z first, Y under!"', '"Y: hug the sideline, turn it up!"', '"Scramble! Where is the new QB?"'],
