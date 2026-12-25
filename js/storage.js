@@ -189,7 +189,7 @@
     },
 
     exportData: function () {
-      return { app: 'fp10u', version: 2, exported: new Date().toISOString(), plays: plays, plans: plans };
+      return { app: 'fp10u', version: 2, exported: new Date().toISOString(), plays: plays, plans: plans, rotation: FP.rotationData() };
     },
     /* Returns what a backup holds, or throws an Error with a message fit to show. */
     parseBackup: function (raw) {
@@ -199,6 +199,7 @@
       var out = { plays: cleanList(data.plays, FP.cleanPlay), plans: cleanList(data.plans, FP.cleanPlan) };
       if (!out.plays.length && !out.plans.length) throw new Error('That backup has no usable plays or practice plans.');
       out.skipped = (Array.isArray(data.plays) ? data.plays.length : 0) - out.plays.length;
+      if (data.rotation) { out.rotation = FP.cleanRotation(data.rotation); if (!out.rotation.players.length) out.rotation = null; }
       return out;
     },
     applyBackup: function (data, replace) {
@@ -208,6 +209,8 @@
       if (!write('plays7', a)) return false;
       if (!write('plans', b)) { write('plays7', before); return false; }
       plays = a; plans = b;
+      /* A merge keeps the roster already on this phone. */
+      if (data.rotation && (replace || !FP.rotationData())) FP.setRotation(data.rotation);
       return true;
     }
   };

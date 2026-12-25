@@ -60,7 +60,7 @@
       (dashed ? ' stroke-dasharray="7 5"' : '') + '/>' + arrow(pts, color, width * 2.3, sit);
   }
 
-  function turf(play) {
+  function turf(play, flat) {
     var s = '<rect width="' + W + '" height="' + H + '" fill="#145c2c"/>', y, i;
     for (y = TOP, i = 0; y > BOTTOM; y -= 5, i++) {
       s += '<rect x="' + PAD + '" y="' + Y(y) + '" width="300" height="' + Math.min(5 * SY, H - Y(y)) +
@@ -83,7 +83,7 @@
       if (y % 5) s += '<path d="M' + X(10) + ' ' + Y(y) + 'h5M' + X(19.5) + ' ' + Y(y) + 'h5" stroke="#fff" stroke-opacity=".4"/>';
     }
     s += '<path d="M' + PAD + ' 0v' + H + 'M' + (PAD + 300) + ' 0v' + H + '" stroke="#fff" stroke-width="3"/>';
-    if (play.goalLine) {
+    if (play.goalLine && !flat) {
       [play.goalLine, play.goalLine + 10].forEach(function (n) {
         [0, 30].forEach(function (x) {
           s += '<rect x="' + (X(x) - 4) + '" y="' + (Y(n) - 8) + '" width="8" height="14" rx="1.500" fill="#ff7a1a" stroke="#fff"/>';
@@ -176,7 +176,17 @@
     return out;
   };
 
-  /* opts: mini, scramble, edit: { id, layer } */
+  /* Turf and route lines only, for the ground in the 3D view. */
+  FP.groundSvg = function (play, scramble) {
+    var s = turf(play, true) + los(), paths = scramble && FP.scrambles(play);
+    s += '<g' + (scramble ? ' opacity=".5"' : '') + '>' + play.players.map(function (q) {
+      return line(zigzag(FP.routeOf(q), q.zig), q.white ? WHITE : GOLD, 3.5, false, q.sit);
+    }).join('') + '</g>';
+    if (scramble) s += play.players.map(function (q) { return line(paths[q.id].path, q.white ? WHITE : GOLD, 3.5, true); }).join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1536" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" font-family="sans-serif">' + s + '</svg>';
+  };
+
+  /* opts: mini, scramble, names: { X: 'Sam' }, edit: { id, layer } */
   FP.drawPlay = function (play, opts) {
     opts = opts || {};
     var edit = opts.edit;
@@ -197,7 +207,7 @@
       s += '<text x="' + (PAD + 296) + '" y="' + (Y(0) - 6) + '" text-anchor="end" font-size="9" font-weight="800" fill="#ffd11a" stroke="#0a3317" stroke-width="2.500" paint-order="stroke">LINE OF SCRIMMAGE</text>';
     }
     var word = { give: 'GIVE', jet: 'JET: GIVE', fake: 'FAKE', flash: 'FLASH: FAKE' }[play.action];
-    if (word && !opts.mini && !opts.scramble) {
+    if (word && !opts.mini && !opts.scramble && !opts.names) {
       var f = play.players.find(function (q) { return q.id === 'F'; });
       s += '<text x="' + X(f.x) + '" y="' + (Y(f.y) + 30) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#ffd11a" stroke="#0a3317" stroke-width="3" paint-order="stroke">' + word + '</text>';
     }
@@ -214,6 +224,11 @@
           '<circle cx="' + X(q.x) + '" cy="' + Y(q.y) + '" r="8" fill="#ffd11a" stroke="#0b1f5c" stroke-width="2.500"/>' +
           '<text x="' + X(q.x) + '" y="' + (Y(q.y) + 3.5) + '" text-anchor="middle" font-size="10" font-weight="900" fill="#0b1f5c">' + (i + 1) + '</text></g>';
       }).join('');
+    } else if (opts.names) {
+      /* C's name goes above the marker, since the QB is right below. */
+      s += play.players.map(function (q) {
+        return '<text x="' + X(q.x) + '" y="' + (Y(q.y) + (q.id === 'C' ? -15 : 23)) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" stroke="#0a3317" stroke-width="3.5" paint-order="stroke">' + FP.esc((opts.names[q.id] || '').slice(0, 9)) + '</text>';
+      }).join('');
     } else if (!opts.mini) {
       s += '<g data-ball visibility="hidden"><ellipse rx="7" ry="4.500" fill="#8a4a1f" stroke="#fff" stroke-width="1.600"/><path d="M-3 0h6" stroke="#fff" stroke-width="1.300"/></g>';
       s += badge('left', 25, Y(-1), 44, 48, 'LEFT', 'COACH');
@@ -221,7 +236,7 @@
       s += badge('kd', 200, Y(-10.3), 104, 32, 'COACH KD');
     }
     var top = play.goalLine ? Y(17.6) : Y(13.8); /* no need to show empty grass */
-    var box = opts.mini ? PAD + ' ' + top + ' 300 ' + (Y(-8.5) - top) : '0 ' + top + ' ' + W + ' ' + (H - top);
+    var box = opts.mini || opts.names ? PAD + ' ' + top + ' 300 ' + (Y(-8.5) - top) : '0 ' + top + ' ' + W + ' ' + (H - top);
     return '<svg class="field" viewBox="' + box + '" ' + (opts.mini ? 'aria-hidden="true"' :
       'role="group" aria-label="' + FP.esc(play.name) + ' field diagram"') + '>' + s + '</svg>';
   };

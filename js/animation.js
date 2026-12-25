@@ -81,20 +81,20 @@
     }
 
     function ball(t) {
-      var held = function (id) { return Object.assign({ held: true, lift: 0 }, pos(id, t)); };
+      var held = function (id) { return Object.assign({ held: true, lift: 0, by: id }, pos(id, t)); };
       if (t < snapped) {
         var c = play.players.find(function (q) { return q.id === 'C'; }), qb = pos('QB', t), u = Math.max(0, t - snapAt) / SNAP;
-        return { x: c.x + (qb.x - c.x) * u, y: c.y + (qb.y - c.y) * u, held: false, lift: 0 };
+        return { x: c.x + (qb.x - c.x) * u, y: c.y + (qb.y - c.y) * u, held: false, lift: 0, part: u, from: 'C', to: 'QB' };
       }
       if (throwAt !== null && t >= catchAt) return held(target);
       if (throwAt !== null && t >= throwAt) {
         var f = (t - throwAt) / FLIGHT, from = pos(passer, throwAt), to = pos(target, catchAt);
-        return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, held: false, lift: Math.sin(Math.PI * f) };
+        return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, held: false, lift: Math.sin(Math.PI * f), from: passer, to: target };
       }
       if (switchAt && t >= switched) return held('F');
       if (switchAt && t >= switchAt) {
         var g = (t - switchAt) / FLIGHT, a = pos('QB', switchAt), b = pos('F', switched);
-        return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g, held: false, lift: Math.sin(Math.PI * g) };
+        return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g, held: false, lift: Math.sin(Math.PI * g), from: 'QB', to: 'F' };
       }
       if (isReverse && t >= reverseAt) return held('F');
       if (isReverse && t >= meshAt) return held('Z');
@@ -124,14 +124,17 @@
     return { switchAt: switchAt, reverseAt: reverseAt, target: target, total: end + 0.5, pos: pos, ball: ball, caption: caption, meshAt: meshAt, throwAt: throwAt, catchAt: catchAt };
   };
 
-  /* onChange(state, caption) where state is 'idle', 'playing', 'paused' or 'done'. */
+  /* svg is the 2D drawing, or a function(timeline, t) that draws the 3D view.
+     onChange(state, caption) where state is 'idle', 'playing', 'paused' or 'done'. */
   FP.createAnimator = function (svg, play, scramble, speed, onChange) {
     var tl = FP.buildTimeline(play, scramble);
-    var ballEl = svg.querySelector('[data-ball]');
-    var els = play.players.map(function (q) { return [q.id, svg.querySelector('[data-player="' + q.id + '"]')]; });
+    var flat = typeof svg !== 'function';
+    var ballEl = flat && svg.querySelector('[data-ball]');
+    var els = !flat ? [] : play.players.map(function (q) { return [q.id, svg.querySelector('[data-player="' + q.id + '"]')]; });
     var t = 0, state = 'idle', last = 0, raf = 0;
 
     function draw() {
+      if (!flat) { svg(tl, t, state === 'idle'); return; }
       els.forEach(function (e) {
         var q = tl.pos(e[0], t);
         e[1].setAttribute('transform', 'translate(' + FP.fieldX(q.x).toFixed(1) + ' ' + FP.fieldY(q.y).toFixed(1) + ')');
@@ -170,6 +173,7 @@
       stop: function () { cancelAnimationFrame(raf); state = 'stopped'; }
     };
     set('idle');
+    draw();
     return api;
   };
 })(window.FP);

@@ -1,13 +1,13 @@
 /* Offline support: serve from the cache at once, refresh the cache in the background.
    A changed file therefore shows up the second time the app is opened with a signal. */
-const CACHE = 'fp10u-v6';
+const CACHE = 'fp10u-v7';
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-maskable-512.png',
   './js/util.js', './js/plays-data.js', './js/drills-data.js', './js/storage.js',
-  './js/field.js', './js/animation.js', './js/playbook.js', './js/editor.js',
-  './js/timer.js', './js/share.js', './js/vendor/qrcode.js', './js/planner.js', './js/settings.js', './js/app.js'
+  './js/field.js', './js/animation.js', './js/sim3d.js', './js/vendor/three.min.js', './js/playbook.js', './js/editor.js',
+  './js/timer.js', './js/share.js', './js/vendor/qrcode.js', './js/rotation.js', './js/planner.js', './js/settings.js', './js/app.js'
 ];
 
 self.addEventListener('install', (event) => {

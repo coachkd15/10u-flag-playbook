@@ -18,6 +18,9 @@
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(s, function (c) { return c.charCodeAt(0); })));
   }
 
+  FP.toText = toText;
+  FP.fromText = fromText;
+
   FP.encodeTimer = function (s) {
     return toText([VERSION, s.planName, FP.store.settings.autoNext ? 1 : 0, s.idx, s.running ? 1 : 0,
       s.running ? Math.round(s.endAt / 100) : Math.round(s.remaining), s.expired ? 1 : 0, s.started ? 1 : 0,
@@ -68,7 +71,7 @@
     qr.make();
     var n = qr.getModuleCount(), d = '', size = n + 8;
     for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z';
-    return '<svg class="qr" viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="QR code for this timer" shape-rendering="crispEdges">' +
+    return '<svg class="qr" viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="QR code" shape-rendering="crispEdges">' +
       '<rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
   }
 
@@ -86,6 +89,21 @@
       if (b) b.textContent = 'Link copied';
     }, fallback);
   }
+
+  /* o: title, link, tip, after */
+  FP.shareSheet = function (o) {
+    FP.sheet('<h2>' + o.title + '</h2><p>' + o.tip + '</p><div id="share-qr">' + (o.link.length <= MAX_QR ? qrSvg(o.link)
+      : '<p class="warn">This is too long for a QR code. Send the link instead.</p>') + '</div>' +
+      '<div class="stack">' + (navigator.share ? '<button type="button" class="btn primary wide" id="share-send">Send link</button>' : '') +
+      '<button type="button" class="btn wide" id="share-copy">Copy link</button>' +
+      '<textarea id="share-link" rows="3" readonly hidden aria-label="Link">' + esc(o.link) + '</textarea>' +
+      '<p class="muted">' + o.after + '</p><button type="button" class="btn wide" data-close="">Done</button></div>', o.title);
+    var send = document.getElementById('share-send');
+    if (send) send.onclick = function () {
+      navigator.share({ title: o.title, url: o.link }).catch(function (err) { if (err.name !== 'AbortError') copy(o.link); });
+    };
+    document.getElementById('share-copy').onclick = function () { copy(o.link); };
+  };
 
   FP.openShare = function () {
     if (location.protocol === 'file:') {

@@ -3,7 +3,7 @@
   'use strict';
   FP.views = FP.views || {};
   var esc = FP.esc;
-  var speed = 1; /* kept while the app is open */
+  var speed = 1, cam = 'kd'; /* kept while the app is open */
 
   /* Two or three versions get buttons. The full tag list gets the phone's own picker. */
   FP.versionPicker = function (labels) {
@@ -62,17 +62,23 @@
       '<button type="button" class="btn primary wide" data-close="">Done</button>', FP.COACH_NAMES[key]);
   }
 
-  FP.views.play = function (el, id) {
+  FP.views.play = function (el, id, startVersion) {
     var base = FP.store.play(id);
     if (!base) {
       el.innerHTML = '<h1>Play not found</h1><p>It may have been deleted.</p><a class="btn primary" href="#/plays">Back to plays</a>';
       return null;
     }
-    var version = 0, throwTo = null, scramble = false, anim = null, play = base, labels = FP.versionLabels(base);
+    var version = 0, throwTo = null, scramble = false, anim = null, sim = null, left = false, play = base, labels = FP.versionLabels(base);
+
+    if (/^\d+$/.test(startVersion || '') && Number(startVersion) < labels.length) version = Number(startVersion);
 
     el.innerHTML = '<div class="page-head"><a class="btn small" href="#/plays">All plays</a><h1 id="call"></h1></div>' +
       FP.versionPicker(labels) +
-      '<div class="field-wrap" id="field"></div>' +
+      '<div class="field-wrap"><div id="field"></div>' +
+      '<button type="button" class="dim-btn" id="dim"></button>' +
+      '<label class="cam-pick" id="cam-row" hidden><select id="cam" aria-label="Camera">' + FP.CAMERAS.map(function (c) {
+        return '<option value="' + c[0] + '">' + c[1] + '</option>';
+      }).join('') + '</select></label><p class="spin-hint" id="spin-hint" hidden>Swipe sideways to spin. Pinch to zoom.</p></div>' +
       '<p class="caption" id="caption"></p>' +
       '<div class="controls"><button type="button" class="btn primary big" id="pp">Play</button>' +
       '<button type="button" class="btn big" id="replay">Replay</button>' +
@@ -94,8 +100,9 @@
       el.querySelector('#call').textContent = play.call;
       var noScramble = FP.isRun(play.action);
       var show = scramble && !noScramble;
-      el.querySelector('#field').innerHTML = FP.drawPlay(play, { scramble: show });
-      anim = FP.createAnimator(el.querySelector('#field svg'), play, show, speed, function (state, text) {
+      if (sim) sim.setPlay(play, show);
+      else el.querySelector('#field').innerHTML = FP.drawPlay(play, { scramble: show });
+      anim = FP.createAnimator(sim ? sim.render : el.querySelector('#field svg'), play, show, speed, function (state, text) {
         pp.textContent = state === 'playing' ? 'Pause' : 'Play';
         if (cap.textContent !== text) cap.textContent = text;
       });
@@ -107,6 +114,39 @@
       scr.disabled = noScramble;
       scr.textContent = noScramble ? 'Scramble rules: pass plays only' : 'Scramble rules: ' + (show ? 'ON' : 'OFF');
       info(show);
+    }
+
+    /* ---------- 2D and 3D ---------- */
+    var fieldBox = el.querySelector('#field'), dim = el.querySelector('#dim');
+    function showDim() {
+      dim.textContent = sim ? '2D' : '3D';
+      dim.setAttribute('aria-label', sim ? 'Switch to 2D' : 'Switch to 3D');
+      dim.disabled = false;
+      fieldBox.classList.toggle('is-3d', !!sim);
+      el.querySelector('#cam-row').hidden = el.querySelector('#spin-hint').hidden = !sim;
+      el.querySelector('#cam').value = cam;
+    }
+    function flat(message) {
+      if (sim) sim.destroy();
+      sim = null;
+      FP.store.write('view3d', false);
+      if (message) FP.toast(message);
+      showDim();
+      draw();
+    }
+    function solid() {
+      dim.disabled = true;
+      dim.textContent = '...';
+      FP.open3D(fieldBox, function () { flat('3D stopped. Tap 3D to start it again.'); }).then(function (made) {
+        if (left) { made.destroy(); return; }
+        sim = made;
+        FP.store.write('view3d', true);
+        showDim();
+        draw();
+        sim.camera(cam);
+      }).catch(function (err) {
+        if (!left) flat(err.message === 'load' ? '3D needs a signal the first time. Try again when you have one.' : 'This phone cannot show 3D. The 2D view still works.');
+      });
     }
 
     function info(show) {
@@ -129,7 +169,7 @@
     }
 
     el.onclick = function (e) {
-      var t = e.target.closest('[data-coach],[data-version],[data-throw],[data-speed],#pp,#replay,#scr');
+      var t = e.target.closest('[data-coach],[data-version],[data-throw],[data-speed],#dim,#pp,#replay,#scr');
       if (!t) return;
       if (t.dataset.coach) { anim.pause(); openCoach(play, t.dataset.coach); }
       else if (t.dataset.version) { version = Number(t.dataset.version); draw(); }
@@ -139,18 +179,22 @@
         anim.setSpeed(speed);
         el.querySelectorAll('[data-speed]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); });
       }
+      else if (t.id === 'dim') { if (sim) flat(); else solid(); }
       else if (t.id === 'pp') anim.toggle();
       else if (t.id === 'replay') anim.replay();
       else if (t.id === 'scr') { scramble = !scramble; draw(); }
     };
     el.onchange = function (e) {
+      if (e.target.id === 'cam') { cam = e.target.value; if (sim) sim.camera(cam); }
       if (e.target.id === 'version') { version = Number(e.target.value); draw(); }
     };
     el.onkeydown = function (e) {
       var b = e.target.closest('.coach-badge');
       if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); anim.pause(); openCoach(play, b.dataset.coach); }
     };
+    showDim();
     draw();
-    return { leave: function () { anim.stop(); } };
+    if (FP.store.read('view3d') === true) solid();
+    return { leave: function () { left = true; anim.stop(); if (sim) sim.destroy(); } };
   };
 })(window.FP);

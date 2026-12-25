@@ -3,7 +3,7 @@
   'use strict';
   var view = document.getElementById('view');
   var active = null, shownHash = null, checking = false;
-  var TAB = { plays: 'plays', play: 'plays', edit: 'plays', timer: 'timer', join: 'timer', plan: 'plan', setup: 'setup' };
+  var TAB = { plays: 'plays', play: 'plays', edit: 'plays', timer: 'timer', join: 'timer', rotate: 'rotate', lineup: 'rotate', plan: 'plan', setup: 'setup' };
 
   function show() {
     var parts = location.hash.replace(/^#\/?/, '').split('/');
@@ -11,7 +11,7 @@
     if (active && active.leave) active.leave();
     FP.closeSheet();
     view.onclick = view.oninput = view.onchange = view.onkeydown = null;
-    active = FP.views[name](view, parts[1]) || null;
+    active = FP.views[name](view, parts[1], parts[2]) || null;
     shownHash = location.hash;
     document.querySelectorAll('.tabs a').forEach(function (a) {
       if (a.dataset.tab === TAB[name]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

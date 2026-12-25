@@ -40,6 +40,7 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 - Tap a card, then **Play**, **Pause** or **Replay**. Switch between `0.5x` and `1x` at any time.
 - **Scramble rules** adds dashed arrows. With it on, the animation runs the routes, QB throws to F, then everyone follows their scramble rule.
 - Tap **LEFT**, **RIGHT** or **COACH KD** on the field (or the buttons below it) for that coach's cues.
+- Tap **3D** on the field to watch the play in 3D, and **2D** to go back. Pick a camera: behind the offense, either sideline, above, from the defense, or following any player. Swipe sideways to spin, pinch to zoom.
 - Use **Backfield tag** to switch a play to 1 Fake, 2 Give, Jet, Flash and so on. **2 Rams** has buttons for Give and Fake, and **Hurricanes** for F throws and F runs.
 - Tap a receiver under **Reads** to see the throw go there.
 
@@ -73,6 +74,15 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 - **Export JSON** saves all plays and practice templates to a file. **Import JSON** merges a file in, or replaces everything.
 - Export after big changes. Deleting the app or clearing browser data deletes your saved plays.
 
+## Player rotation
+
+1. Open **Rotation**, type your players' first names and tap **Add players**.
+2. Uncheck anyone who is not here. Tap **Any spot** next to a name to limit the positions that player can play.
+3. Pick how many reps before players change, and which plays to run.
+4. At practice, read the play and the names, then tap **Next rep**. The card near the top always shows who goes in next.
+
+Players with the fewest turns go in first. To swap two players, tap one and then the other. **Share** sends the lineup to your other coaches; each of them taps **Next rep** on their own phone. Names are kept on the phone, never in this repository, and are only in links and backups you send.
+
 ## About the built-in plays
 
 Plays are 7-on-7 (X, H, C, Y, Z, F, QB) and are drawn from Coach KD's play cards: **Miami, Dolphins, Panthers, Hurricanes** and **2 Rams** (goal line, ball on the 6).
@@ -91,6 +101,8 @@ manifest.webmanifest    Home Screen install details
 sw.js                   Offline cache
 icons/                  App icons
 js/util.js              Shared helpers, dialogs, messages
+js/sim3d.js             3D view (loads js/vendor/three.min.js, MIT license, when first used)
+js/rotation.js          Player rotation: roster, lineups, next-up list, sharing
 js/plays-data.js        Built-in plays, coach cues, scramble rules
 js/drills-data.js       Built-in practice templates
 js/storage.js           Saving, checking and importing data

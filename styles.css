@@ -67,7 +67,7 @@ button, a, label, summary { touch-action: manipulation; }
 
 main { max-width: 760px; margin: 0 auto; padding: 14px; }
 .tabs {
-  position: fixed; inset: auto 0 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: fixed; inset: auto 0 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--royal); padding-bottom: env(safe-area-inset-bottom);
 }
 .tabs a { height: var(--tabs-h); display: grid; place-content: center; justify-items: center; gap: 2px; color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; }
@@ -134,7 +134,15 @@ textarea { line-height: 1.4; resize: vertical; }
 .play-card-text strong { font: 800 20px/1.15 var(--display); }
 .play-card-text small { font-size: 14px; color: var(--muted); }
 .field { display: block; width: 100%; height: auto; font-family: var(--body); user-select: none; -webkit-user-select: none; }
-.field-wrap { border-radius: 14px; overflow: hidden; border: 3px solid var(--royal); }
+.is-3d { aspect-ratio: 10 / 9; }
+.field3d { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.dim-btn { position: absolute; top: 6px; left: 6px; min-width: 44px; height: 44px; padding: 0; border: 2px solid #0b1f5c; border-radius: 10px; background: #ffd11a; color: #0b1f5c; font: 900 17px var(--body); }
+.cam-pick { position: absolute; top: 6px; right: 6px; max-width: calc(100% - 68px); }
+.cam-pick[hidden], .spin-hint[hidden] { display: none; }
+.cam-pick select { height: 44px; min-height: 44px; width: 100%; font-weight: 800; }
+.spin-hint { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; font-size: 14px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.touched ~ .spin-hint { display: none; }
+.field-wrap { position: relative; border-radius: 14px; overflow: hidden; border: 3px solid var(--royal); }
 .field-wrap.editing { touch-action: none; border-color: var(--gold); }
 .coach-badge { cursor: pointer; }
 .coach-badge:focus-visible { outline: 3px solid #fff; outline-offset: 0; }
@@ -157,6 +165,30 @@ textarea { line-height: 1.4; resize: vertical; }
 .rules { display: grid; gap: 2px; margin: 8px 0 0; }
 .rules dt { font-weight: 800; margin-top: 6px; }
 .rules dd { margin: 0; }
+.now-card { padding: 10px 14px; }
+.now-card h2 { color: var(--gold); font-size: 32px; margin: 2px 0 0; overflow-wrap: anywhere; }
+p.now-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin-top: 6px; font-size: 18px; }
+.now-names span { white-space: nowrap; }
+.now-names b { color: var(--gold); }
+.deck { margin: 10px 0; padding: 10px 14px; }
+.deck p { margin: 4px 0; }
+.deck ul { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; font-size: 18px; }
+.deck li b { display: inline-block; min-width: 34px; }
+.deck li.in strong { background: #ffd11a; color: #0b1f5c; border-radius: 6px; padding: 0 7px; }
+.deck.hot { border: 4px solid #ffb300; }
+.deck-top { font-size: 18px; }
+.controls.two { grid-template-columns: 1fr 2fr; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.chip { min-height: 48px; padding: 6px 14px; border: 2px solid var(--edge); border-radius: 12px; background: var(--panel); color: inherit; font: 700 17px var(--body); }
+.chip[aria-pressed="true"] { background: #ffd11a; color: #0b1f5c; border-color: #0b1f5c; }
+.roster { list-style: none; margin: 8px 0; padding: 0; }
+.roster li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--edge); }
+.roster .check { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.calls { border: 0; border-top: 2px solid var(--edge); margin: 10px 0 0; padding: 6px 0 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; min-width: 0; }
+.calls legend { font-weight: 900; font-size: 18px; padding: 0 8px 0 0; }
+.table-scroll { overflow-x: auto; }
+.sheet-table { border-collapse: collapse; width: 100%; font-size: 16px; }
+.sheet-table th, .sheet-table td { border: 1px solid var(--edge); padding: 8px; text-align: left; white-space: nowrap; }
 .who { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .who b { display: inline-block; min-width: 34px; }
 
