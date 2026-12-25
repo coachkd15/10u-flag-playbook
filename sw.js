@@ -1,6 +1,6 @@
 /* Offline support: serve from the cache at once, refresh the cache in the background.
    A changed file therefore shows up the second time the app is opened with a signal. */
-const CACHE = 'fp10u-v5';
+const CACHE = 'fp10u-v6';
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png',

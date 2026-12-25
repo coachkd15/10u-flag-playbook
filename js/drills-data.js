@@ -7,7 +7,7 @@
     flag: ['Agility / Flag Pulling', 'Cone weave, then 1-on-1 flag pulls in a 5-yard lane.\nEyes on the hips, short steps, pull down and hold the flag up.\nKD: feeds ball carriers\nLeft and Right: one lane each'],
     install: ['Drag & Corner Route Install', 'Miami routes. Half speed first, then full speed with a throw.\nKD: C 5-yard hitch and QB eyes: mesh, hitch, corner\nLeft: H corner. Straight up to 5, then break\nRight: X and Z cross. Shoulder to shoulder and past the line. Then Y corner'],
     team: ['Team Offense Reps', 'Huddle, break, line up, run it. Aim for a snap every 30 seconds.\nMiami, Dolphins, Panthers, Hurricanes. Add a tag: Fake, Give, Jet or Flash.\nNo tags on Hurricanes.\nKD: calls the play and coaches the backfield\nLeft and Right: alignment first, then route depth'],
-    scramble: ['Scramble Drill', 'Run any pass play. KD yells "SCRAMBLE!" and everyone follows their rule.\nDeep comes back. Short goes deep. Crossers keep running with the QB.\nLeft and Right: freeze it and fix anyone standing still'],
+    scramble: ['Scramble Drill', 'Run any pass play. The QB throws to the other QB and everyone follows their rule.\nNew QB\'s side: short goes to the sideline and up, deep comes back or matches.\nAway side: short gets in the new QB\'s vision, deep runs to the post.\nLeft and Right: freeze it and fix anyone standing still'],
     red: ['Red-Zone Pylon', '2 Rams with the ball on the 6. Run 2 Give, then 2 Fake.\nKD: same look on both. Reads are Y, C, X, H, Z\nLeft: X to the back pylon, Y delay to the front pylon\nRight: H across the back line, Z back pylon, then front pylon'],
     water: ['Water Break', 'Water, one good thing from each coach, and remind them of the next play.']
   };

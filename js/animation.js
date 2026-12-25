@@ -25,11 +25,12 @@
     /* On Jet and Flash, F is already moving when the ball is snapped. */
     var snapAt = play.action === 'jet' || play.action === 'flash' ? 0.8 : 0, snapped = snapAt + SNAP;
     var useScramble = scramble && !isGive;
-    var tracks = {}, routesDone = 0;
+    var tracks = {}, routesDone = 0, paths = FP.scrambles(play);
+    if (useScramble) passer = 'F';
 
     play.players.forEach(function (q) {
       var route = FP.routeOf(q);
-      var t = { route: route, start: q.delay + (q.id === 'F' ? 0 : snapAt), scramble: FP.scrambleOf(q) };
+      var t = { route: route, start: q.delay + (q.id === 'F' ? 0 : snapAt), scramble: paths[q.id].path };
       /* A hesitation is covered at half speed. */
       t.slowFrom = q.zig >= 0 && route[q.zig + 1] ? length(route.slice(0, q.zig + 1)) : Infinity;
       t.slowLen = t.slowFrom < Infinity ? length(route.slice(q.zig, q.zig + 2)) : 0;
@@ -67,10 +68,12 @@
     var meshAt = hasF ? closest(first, 'QB', snapped, Math.max(snapped, tracks[first].end)) : null;
     var reverseAt = isReverse ? closest('F', 'Z', meshAt + 0.15, tracks.Z.end) : null;
 
+    /* The first QB throws to the other QB. On a reverse, F already has the ball. */
+    var switchAt = useScramble && !isReverse ? breakAt : null, switched = breakAt + FLIGHT;
     var target = play.reads.find(function (id) { return id !== passer; }) || 'X', catchAt = null, throwAt = null;
     if (!isGive) {
       var k = tracks[target];
-      if (useScramble) catchAt = Math.max(breakAt + FLIGHT + 0.2, breakAt + length(k.scramble) / SPEED);
+      if (useScramble) catchAt = Math.max((switchAt ? switched : breakAt) + FLIGHT + 0.5, breakAt + length(k.scramble) / SPEED);
       else catchAt = k.start + (k.end - k.start) * 0.92;
       throwAt = Math.max(catchAt - FLIGHT, snapped + 0.3, meshAt ? meshAt + 0.5 : 0, isReverse ? tracks.F.end - 0.3 : 0);
       catchAt = throwAt + FLIGHT;
@@ -87,6 +90,11 @@
       if (throwAt !== null && t >= throwAt) {
         var f = (t - throwAt) / FLIGHT, from = pos(passer, throwAt), to = pos(target, catchAt);
         return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, held: false, lift: Math.sin(Math.PI * f) };
+      }
+      if (switchAt && t >= switched) return held('F');
+      if (switchAt && t >= switchAt) {
+        var g = (t - switchAt) / FLIGHT, a = pos('QB', switchAt), b = pos('F', switched);
+        return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g, held: false, lift: Math.sin(Math.PI * g) };
       }
       if (isReverse && t >= reverseAt) return held('F');
       if (isReverse && t >= meshAt) return held('Z');
@@ -107,12 +115,13 @@
       if (isGive) return t < meshAt ? 'Mesh with F' : 'F carries it across';
       if (t >= catchAt) return target + ' makes the catch';
       if (t >= throwAt) return 'Throw to ' + target;
-      if (useScramble && t >= breakAt) return 'SCRAMBLE! Follow your rule';
+      if (switchAt && t >= switchAt && t < switched) return 'SCRAMBLE! QB throws to F';
+      if (useScramble && t >= breakAt) return 'F is the new QB. Follow your rule';
       if (useScramble && t >= routesDone - 0.3) return 'Nobody open...';
       return 'Routes past the line';
     }
 
-    return { reverseAt: reverseAt, target: target, total: end + 0.5, pos: pos, ball: ball, caption: caption, meshAt: meshAt, throwAt: throwAt, catchAt: catchAt };
+    return { switchAt: switchAt, reverseAt: reverseAt, target: target, total: end + 0.5, pos: pos, ball: ball, caption: caption, meshAt: meshAt, throwAt: throwAt, catchAt: catchAt };
   };
 
   /* onChange(state, caption) where state is 'idle', 'playing', 'paused' or 'done'. */

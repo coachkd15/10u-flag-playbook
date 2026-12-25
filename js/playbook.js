@@ -112,9 +112,12 @@
     function info(show) {
       var find = function (pid) { return play.players.find(function (q) { return q.id === pid; }); };
       el.querySelector('#info').innerHTML =
-        (show ? '<section class="panel"><h2>Scramble rules</h2>' + (FP.SCRAMBLE_NOTE ? '<p class="warn">' + esc(FP.SCRAMBLE_NOTE) + '</p>' : '') + '<dl class="rules">' + FP.SCRAMBLE_RULES.map(function (r) {
+        (show ? '<section class="panel"><h2>Scramble rules</h2>' + '<dl class="rules">' + FP.SCRAMBLE_RULES.map(function (r) {
           return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>';
-        }).join('') + '</dl></section>' : '') +
+        }).join('') + '</dl><h3>On this play</h3><p class="muted">F is the new QB, on the ' + (FP.scrambles(play).F.path[1].x >= 15 ? 'right' : 'left') + '.</p><ul class="who">' + play.players.map(function (q) {
+          var r = FP.scrambles(play)[q.id].rule;
+          return r && q.id !== 'F' ? '<li><b>' + q.id + '</b> ' + r + '</li>' : '';
+        }).join('') + '</ul></section>' : '') +
         '<section class="panel">' + (play.summary ? '<p>' + esc(play.summary) + '</p>' : '') +
         (FP.isRun(play.action) ? '<p><b>Ball goes to F.</b></p>' : '<h3>Reads</h3><p class="muted">Tap a receiver to see the throw go there.</p><div class="read-list">' + base.reads.map(function (r, i) {
           return '<button type="button" class="btn" data-throw="' + r + '" aria-pressed="' + (r === play.reads[0]) + '"><b>' + (i + 1) + '. ' + r + '</b> ' + esc(find(r).routeName || 'Route') + '</button>';

@@ -88,9 +88,12 @@
       reads: reads(raw.reads, raw.action), players: list, versions: [], coaches: {}
     };
     if (!play.reads.length) play.reads = ['X'];
+    play.rules = 2;
     play.versions = (Array.isArray(raw.versions) ? raw.versions : []).slice(0, 12).filter(Boolean).map(function (v) {
       return { label: text(v.label, 30) || 'Version', action: action(v.action), players: players(v.players) };
     });
+    /* Plays saved before the team's scramble rules carry old arrows. Drop those so the rules apply. */
+    if (raw.rules !== 2) play.versions.concat(play).forEach(function (v) { v.players.forEach(function (q) { q.scramble = []; }); });
     COACHES.forEach(function (k) {
       var src = (raw.coaches && raw.coaches[k]) || {};
       play.coaches[k] = { watch: lines(src.watch), cues: lines(src.cues), mistakes: lines(src.mistakes) };

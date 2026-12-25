@@ -52,7 +52,7 @@
       }).join('') + '</div>' +
       '<div class="segment" role="group" aria-label="Line to edit"><button type="button" data-layer="route">Route</button><button type="button" data-layer="scramble">Scramble</button></div>' +
       '<div class="field-wrap editing" id="canvas"></div>' +
-      '<p class="hint">Drag a player to move them. Drag a yellow point to bend the line. Tap open grass to add a point.</p>' +
+      '<p class="hint" id="how">Drag a player to move them. Drag a yellow point to bend the line. Tap open grass to add a point.</p>' +
       '<div class="pair"><button type="button" class="btn" data-act="undo">Remove last point</button><button type="button" class="btn" data-act="clear">Clear line</button></div>' +
       '<p class="warn" id="warn" hidden></p>' +
       '<div id="version-form"></div>' +
@@ -73,6 +73,9 @@
         });
       }
       press('sel', sel); press('layer', layer);
+      el.querySelector('#how').textContent = layer === 'scramble'
+        ? 'Dashed lines follow the team scramble rules. Tap open grass to draw your own line for ' + sel + '. Clear line goes back to the rules.'
+        : 'Drag a player to move them. Drag a yellow point to bend the line. Tap open grass to add a point.';
       FP.showVersion(el, ver);
       var short = FP.shortRoutes(shown()), warn = el.querySelector('#warn');
       warn.hidden = !short.length;

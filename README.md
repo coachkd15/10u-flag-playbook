@@ -38,7 +38,7 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 
 ### Plays
 - Tap a card, then **Play**, **Pause** or **Replay**. Switch between `0.5x` and `1x` at any time.
-- **Scramble rules** adds dashed arrows. With it on, the animation runs the routes, breaks down, then everyone follows their scramble rule.
+- **Scramble rules** adds dashed arrows. With it on, the animation runs the routes, QB throws to F, then everyone follows their scramble rule.
 - Tap **LEFT**, **RIGHT** or **COACH KD** on the field (or the buttons below it) for that coach's cues.
 - Use **Backfield tag** to switch a play to 1 Fake, 2 Give, Jet, Flash and so on. **2 Rams** has buttons for Give and Fake, and **Hurricanes** for F throws and F runs.
 - Tap a receiver under **Reads** to see the throw go there.
@@ -46,7 +46,7 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 ### Edit plays
 - **Add play** or **Edit play**, then pick a player.
 - Drag the player to move them, drag a yellow point to bend the line, and tap open grass to add a point.
-- Switch between **Route** and **Scramble** to edit each line.
+- Switch between **Route** and **Scramble** to edit each line. Scramble lines follow the team rules until you draw your own.
 - On a play with tags, pick the version first. A change on the base play carries to every tag, unless that player already differs there.
 - A play will not save until every receiver finishes at least 1 yard past the line of scrimmage.
 - **Reset to the original** brings back a built-in play.
@@ -80,7 +80,7 @@ Plays are 7-on-7 (X, H, C, Y, Z, F, QB) and are drawn from Coach KD's play cards
 - **Backfield tags** go on every play except Hurricanes. 1 = F starts left, 2 = F starts right. Fake, Give, Jet (motion, give) and Flash (motion, fake). 2 Rams has 2 Give and 2 Fake.
 - **Hurricanes** goes QB to Z, Z to F, then F throws or runs. Each has its own button.
 - On 2 calls, Miami's mesh and hitch flip, the same as on the card.
-- **Scramble rules are not the team's own yet.** They are a common youth set, and the app says so. To change them, edit `SCRAMBLE_RULES` and `SCRAMBLE_NOTE` in `js/plays-data.js`, and each play's scramble arrows.
+- **Scramble rules** are Coach KD's two-QB rules. F is the second QB. The scramble starts when QB throws to F, and each receiver's path depends on route depth and which side F is on. The wording is `SCRAMBLE_RULES` in `js/plays-data.js` and the paths come from `FP.scrambles` in `js/field.js`.
 
 ## Files
 

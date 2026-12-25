@@ -124,9 +124,56 @@
   };
 
   FP.routeOf = function (q) { return [{ x: q.x, y: q.y }].concat(q.route); };
-  FP.scrambleOf = function (q) {
-    var r = FP.routeOf(q);
-    return q.scramble.length ? [r[r.length - 1]].concat(q.scramble) : [];
+
+  /* Two-QB scramble. F is the new QB, on whichever side F ends up.
+     Returns { id: { path, rule } }. A path drawn by hand in the editor wins over the rule. */
+  FP.scrambles = function (play) {
+    var out = {}, goal = play.goalLine, groups = { away: [], post: [], up: [], back: [] };
+    var ends = {};
+    play.players.forEach(function (q) { var r = FP.routeOf(q); ends[q.id] = r[r.length - 1]; });
+    var right = ends.F.x >= 15;
+    /* Work as if the new QB is on the right, then flip back. */
+    function flip(x) { return right ? x : 30 - x; }
+    var fx = Math.max(22, Math.min(25, flip(ends.F.x) + 2));
+
+    play.players.forEach(function (q) {
+      if (q.id === 'F') {
+        /* Drifts a little deeper than the first QB, so the throw goes backward. */
+        out.F = { rule: 'New QB', path: [{ x: flip(fx), y: Math.max(-8.5, Math.min(ends.F.y, ends.QB.y < 0 ? ends.QB.y - 0.5 : ends.F.y)) }] };
+      } else if (ends[q.id].y < 0) {
+        out[q.id] = { rule: '', path: [] };
+      } else {
+        var deepest = Math.max.apply(null, q.route.map(function (o) { return o.y; }));
+        var short = deepest <= (goal ? goal + 2.5 : 5.5), same = flip(ends[q.id].x) >= 15;
+        groups[same ? (short ? 'up' : 'back') : (short ? 'away' : 'post')].push(q.id);
+      }
+    });
+    /* Players with the same rule get their own lane, closest to the new QB's sideline first. */
+    Object.keys(groups).forEach(function (g) {
+      groups[g].sort(function (a, b) { return flip(ends[b].x) - flip(ends[a].x); }).forEach(function (id, i) {
+        var e = ends[id], ex = flip(e.x), path, rule;
+        if (g === 'up') {
+          var lane = 28.3 - i * 2.7;
+          rule = 'Sideline, then up the field';
+          path = [{ x: lane, y: e.y + 1 }, { x: lane, y: (goal ? goal + 7.5 : 12) - i * 1.8 }];
+        } else if (g === 'back') {
+          rule = 'Come back to the new QB, or match them';
+          path = [{ x: 20 - i * 3.7, y: goal ? goal + 2 : 6.8 }];
+        } else if (g === 'away') {
+          rule = 'Get where the new QB can see you';
+          path = [{ x: Math.max(ex + 3, 17 - i * 4.5), y: goal ? goal + 2 : 4.6 - i * 2 }];
+        } else {
+          rule = 'Run to the post';
+          path = [{ x: 16 - i * 4, y: (goal ? goal + 7.5 : 12.5) - i * 2.5 }];
+        }
+        out[id] = { rule: rule, path: path.map(function (o) { return { x: flip(o.x), y: o.y }; }) };
+      });
+    });
+    play.players.forEach(function (q) {
+      if (q.scramble.length) out[q.id] = { rule: out[q.id].rule ? 'Drawn by hand' : '', path: q.scramble };
+      if (out[q.id].path.length) out[q.id].path = [ends[q.id]].concat(out[q.id].path);
+    });
+    return out;
   };
 
   /* opts: mini, scramble, edit: { id, layer } */
@@ -140,9 +187,10 @@
       return '<g' + (dim ? ' opacity=".4"' : '') + '>' + line(zigzag(FP.routeOf(q), q.zig), q.white ? WHITE : GOLD, 4, false, q.sit) + '</g>';
     }).join('') + '</g>';
     if (opts.scramble) {
+      var paths = FP.scrambles(play);
       s += '<g data-layer="scramble">' + play.players.map(function (q) {
         var dim = edit && edit.id !== q.id;
-        return '<g' + (dim ? ' opacity=".4"' : '') + '>' + line(FP.scrambleOf(q), q.white ? WHITE : GOLD, 3.5, true) + '</g>';
+        return '<g' + (dim ? ' opacity=".4"' : '') + '>' + line(paths[q.id].path, q.white ? WHITE : GOLD, 3.5, true) + '</g>';
       }).join('') + '</g>';
     }
     if (!opts.mini) {
@@ -152,6 +200,10 @@
     if (word && !opts.mini && !opts.scramble) {
       var f = play.players.find(function (q) { return q.id === 'F'; });
       s += '<text x="' + X(f.x) + '" y="' + (Y(f.y) + 30) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#ffd11a" stroke="#0a3317" stroke-width="3" paint-order="stroke">' + word + '</text>';
+    }
+    if (opts.scramble && !opts.mini && !edit) {
+      var nq = FP.scrambles(play).F.path, spot = nq[nq.length - 1];
+      s += '<text x="' + X(spot.x) + '" y="' + (Y(spot.y) + 20) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#ffd11a" stroke="#0a3317" stroke-width="3" paint-order="stroke">NEW QB</text>';
     }
     s += play.players.map(marker).join('');
     if (edit) {
