@@ -28,6 +28,10 @@
     ];
   };
 
+  /* Built-in instructions are sent by key, which keeps a shared practice link short. */
+  FP.drillKey = function (notes) { return Object.keys(B).find(function (k) { return B[k][1] === notes; }) || ''; };
+  FP.drillNotes = function (key) { return Object.prototype.hasOwnProperty.call(B, key) ? B[key][1] : ''; };
+
   FP.newBlock = function () {
     return { id: FP.uid('b'), name: 'New Drill', min: 5, notes: '' };
   };

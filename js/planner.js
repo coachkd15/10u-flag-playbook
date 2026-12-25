@@ -25,7 +25,8 @@
           return '<option value="' + esc(p.id) + '"' + (p.id === draft.id ? ' selected' : '') + '>' + esc(p.name) + '</option>';
         }).join('') + '</select></label>' +
         '<label class="field-row"><span>Template name</span><input type="text" id="name" maxlength="60" autocomplete="off" value="' + esc(draft.name) + '"></label>' +
-        '<div class="stack"><button type="button" class="btn primary wide" data-act="run">Run this practice</button></div>' +
+        '<div class="stack"><button type="button" class="btn primary wide" data-act="run">Run this practice</button>' +
+        '<button type="button" class="btn wide" data-act="share">Share this practice</button></div>' +
         '<div class="pair"><button type="button" class="btn blue" id="save" data-act="save">Save</button><button type="button" class="btn" data-act="save-new">Save as new</button></div>' +
         '<p class="hint" id="state" role="status"></p>' +
         '<ol class="plan-blocks">' + draft.blocks.map(function (b, i) {
@@ -103,6 +104,7 @@
         if (was && was.name === draft.name) draft.name = draft.name.slice(0, 55) + ' copy';
         if (commit()) FP.toast('Saved as "' + draft.name + '"'); else draft = before;
       } else if (act === 'run') FP.loadPractice(FP.cleanPlan(draft));
+      else if (act === 'share') FP.sharePractice(FP.cleanPlan(draft));
       else if (act === 'delete') {
         if (store.plans().length < 2) { FP.toast('Keep at least one template.'); return; }
         FP.confirm('Delete this template?', '"' + store.plan(draft.id).name + '" will be removed from this phone.', 'Delete template', true).then(function (ok) {

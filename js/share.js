@@ -105,6 +105,59 @@
     document.getElementById('share-copy').onclick = function () { copy(o.link); };
   };
 
+  /* ---------- a whole practice, with instructions ---------- */
+  FP.encodePractice = function (plan) {
+    return toText([3, plan.id, plan.name, plan.blocks.map(function (b) {
+      var key = FP.drillKey(b.notes);
+      return key ? [b.name, b.min, 0, key] : [b.name, b.min, b.notes];
+    })]);
+  };
+  FP.decodePractice = function (text) {
+    var d;
+    try { d = fromText(String(text || '')); } catch (e) { return null; }
+    if (!Array.isArray(d) || d[0] !== 3 || typeof d[1] !== 'string' || typeof d[2] !== 'string' || !Array.isArray(d[3])) return null;
+    var good = d[3].length >= 1 && d[3].length <= 40 && d[3].every(function (b) {
+      return Array.isArray(b) && typeof b[0] === 'string' && whole(b[1], 1, 60);
+    });
+    if (!good) return null;
+    /* Its own id: it never replaces this coach's templates, but a newer copy replaces an older one. */
+    return FP.cleanPlan({
+      id: 'shared-' + d[1].replace(/^shared-/, '').replace(/[^\w-]/g, '').slice(0, 40), name: d[2],
+      blocks: d[3].map(function (b, i) { return { id: 'b' + i, name: b[0], min: b[1], notes: b[3] ? FP.drillNotes(b[3]) : b[2] }; })
+    });
+  };
+  FP.sharePractice = function (plan) {
+    if (location.protocol === 'file:') { FP.toast('Sharing needs the app to be on a web address.'); return; }
+    FP.shareSheet({
+      title: 'Share practice', link: location.href.split('#')[0] + '#/practice/' + FP.encodePractice(plan),
+      tip: 'This sends every drill, its minutes and its notes. Coaches open it, tap Save, and can run it without you.',
+      after: 'If you change the practice later, share it again. The new copy replaces the old one on their phones.'
+    });
+  };
+  FP.views.practice = function (el, code) {
+    var plan = FP.decodePractice(code);
+    if (!plan) {
+      el.innerHTML = '<h1>That practice link did not work</h1><p>It may have been cut off. Ask the coach to share the practice again.</p><a class="btn primary wide" href="#/plan">Go to practice plans</a>';
+      return null;
+    }
+    var had = !!FP.store.plan(plan.id);
+    el.innerHTML = '<h1>' + esc(plan.name) + '</h1><p>Shared practice, ' + plan.blocks.reduce(function (n, b) { return n + b.min; }, 0) + ' minutes, ' + plan.blocks.length + ' blocks.</p>' +
+      '<div class="stack"><button type="button" class="btn primary wide" id="start">Save and open timer</button><button type="button" class="btn wide" id="keep">Save for later</button></div>' +
+      '<p class="hint">' + (had ? 'This replaces the older copy of this practice on your phone.' : 'It is added to your Plan tab. Your own practices stay.') + ' The timer does not start until you tap Start.</p>' +
+      plan.blocks.map(function (b, i) {
+        return '<section class="panel"><h2>' + (i + 1) + '. ' + esc(b.name) + '</h2><p><b>' + b.min + ' min</b></p>' + (b.notes ? '<p class="pre">' + esc(b.notes) + '</p>' : '') + '</section>';
+      }).join('');
+    el.onclick = function (e) {
+      if (e.target.id !== 'start' && e.target.id !== 'keep') return;
+      if (!FP.store.savePlan(plan)) return;
+      var draft = FP.store.read('planDraft');
+      if (!draft || !draft.dirty) FP.store.write('planDraft', { plan: plan, dirty: false });
+      FP.toast('Practice saved');
+      if (e.target.id === 'start') FP.loadPractice(plan); else location.hash = '#/plan';
+    };
+    return null;
+  };
+
   FP.openShare = function () {
     if (location.protocol === 'file:') {
       FP.sheet('<h2>Share timer</h2><p>Sharing needs the app to be on a web address, and this copy was opened from a file. The README explains how to host it for free.</p>' +

@@ -67,6 +67,8 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 - Sharing works only from the hosted address, not from a file on a computer.
 
 ### Practice plan
+
+- **Share this practice** sends the drills, minutes and notes by link or QR code, so another coach can run it without you. They tap **Save and open timer**.
 - Change the order with the arrows, change minutes with + and −, and open **Notes** to edit coaching points.
 - **Save** updates the template. **Save as new** makes another one. **Run this practice** sends it to the timer.
 

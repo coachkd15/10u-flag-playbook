@@ -3,7 +3,7 @@
   'use strict';
   var view = document.getElementById('view');
   var active = null, shownHash = null, checking = false;
-  var TAB = { plays: 'plays', play: 'plays', edit: 'plays', timer: 'timer', join: 'timer', rotate: 'rotate', lineup: 'rotate', plan: 'plan', setup: 'setup' };
+  var TAB = { plays: 'plays', play: 'plays', edit: 'plays', timer: 'timer', join: 'timer', rotate: 'rotate', lineup: 'rotate', practice: 'plan', plan: 'plan', setup: 'setup' };
 
   function show() {
     var parts = location.hash.replace(/^#\/?/, '').split('/');
