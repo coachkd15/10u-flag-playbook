@@ -3,7 +3,7 @@
   'use strict';
 
   var PREFIX = 'fp10u.';
-  var IDS = ['QB', 'C', 'X', 'Z', 'F'];
+  var IDS = ['X', 'H', 'C', 'Y', 'Z', 'F', 'QB'];
   var COACHES = ['kd', 'left', 'right'];
   FP.PLAYER_IDS = IDS;
 
@@ -50,6 +50,8 @@
     return {
       id: raw.id, x: num(raw.x, 0.5, 29.5, 15), y: num(raw.y, -9, -1, -1),
       routeName: text(raw.routeName, 40), delay: num(raw.delay, 0, 5, 0),
+      white: raw.white === true, sit: raw.sit === true,
+      zig: typeof raw.zig === 'number' && raw.zig >= 0 && raw.zig < 12 ? Math.floor(raw.zig) : -1,
       route: points(raw.route), scramble: points(raw.scramble)
     };
   }
@@ -61,12 +63,12 @@
       return true;
     }).map(player);
   }
-  function reads(list) {
+  function reads(list, act) {
     return (Array.isArray(list) ? list : []).filter(function (id, i, a) {
-      return id !== 'QB' && IDS.indexOf(id) >= 0 && a.indexOf(id) === i;
+      return (id !== 'QB' || act === 'reverse') && IDS.indexOf(id) >= 0 && a.indexOf(id) === i;
     });
   }
-  function action(v) { return ['pass', 'give', 'fake'].indexOf(v) >= 0 ? v : 'pass'; }
+  function action(v) { return ['pass', 'give', 'fake', 'jet', 'flash', 'reverse'].indexOf(v) >= 0 ? v : 'pass'; }
 
   FP.cleanPlay = function (raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -77,17 +79,13 @@
       action: action(raw.action),
       goalLine: typeof raw.goalLine === 'number' ? num(raw.goalLine, 3, 8, 5) : null,
       summary: text(raw.summary, 300), notes: text(raw.notes, 1500),
-      reads: reads(raw.reads), players: list, alt: null, coaches: {}
+      callName: text(raw.callName, 40).trim(), baseLabel: text(raw.baseLabel, 30) || 'Base',
+      reads: reads(raw.reads, raw.action), players: list, versions: [], coaches: {}
     };
     if (!play.reads.length) play.reads = ['X'];
-    if (raw.alt && typeof raw.alt === 'object') {
-      play.alt = {
-        baseLabel: text(raw.alt.baseLabel, 30) || 'Version 1', label: text(raw.alt.label, 30) || 'Version 2',
-        action: action(raw.alt.action || raw.action), players: players(raw.alt.players)
-      };
-      var r = reads(raw.alt.reads);
-      play.alt.reads = r.length ? r : play.reads.slice();
-    }
+    play.versions = (Array.isArray(raw.versions) ? raw.versions : []).slice(0, 12).filter(Boolean).map(function (v) {
+      return { label: text(v.label, 30) || 'Version', action: action(v.action), players: players(v.players) };
+    });
     COACHES.forEach(function (k) {
       var src = (raw.coaches && raw.coaches[k]) || {};
       play.coaches[k] = { watch: lines(src.watch), cues: lines(src.cues), mistakes: lines(src.mistakes) };
@@ -118,7 +116,8 @@
   function cleanList(raw, fn) { return Array.isArray(raw) ? uniqueById(raw.map(fn)) : []; }
 
   /* ---------- live data ---------- */
-  var plays = cleanList(read('plays'), FP.cleanPlay);
+  /* 'plays7' holds 7-player plays. The first release saved 5-player plays under 'plays'. */
+  var plays = cleanList(read('plays7'), FP.cleanPlay);
   if (!plays.length) plays = FP.defaultPlays().map(FP.cleanPlay);
   var plans = cleanList(read('plans'), FP.cleanPlan);
   if (!plans.length) plans = FP.defaultPlans().map(FP.cleanPlan);
@@ -145,13 +144,13 @@
     play: function (id) { return find(plays, id); },
     savePlay: function (play) {
       var next = upsert(plays, FP.cleanPlay(play));
-      if (!write('plays', next)) return false;
+      if (!write('plays7', next)) return false;
       plays = next;
       return true;
     },
     deletePlay: function (id) {
       var next = plays.filter(function (q) { return q.id !== id; });
-      if (!next.length || !write('plays', next)) return false;
+      if (!next.length || !write('plays7', next)) return false;
       plays = next;
       return true;
     },
@@ -176,13 +175,13 @@
     restoreBuiltIns: function () {
       var a = FP.defaultPlays().map(FP.cleanPlay).reduce(upsert, plays);
       var b = FP.defaultPlans().map(FP.cleanPlan).reduce(upsert, plans);
-      if (!write('plays', a) || !write('plans', b)) return false;
+      if (!write('plays7', a) || !write('plans', b)) return false;
       plays = a; plans = b;
       return true;
     },
 
     exportData: function () {
-      return { app: 'fp10u', version: 1, exported: new Date().toISOString(), plays: plays, plans: plans };
+      return { app: 'fp10u', version: 2, exported: new Date().toISOString(), plays: plays, plans: plans };
     },
     /* Returns what a backup holds, or throws an Error with a message fit to show. */
     parseBackup: function (raw) {
@@ -191,32 +190,43 @@
       if (!data || data.app !== 'fp10u') throw new Error('That file is not a 10U Playbook backup.');
       var out = { plays: cleanList(data.plays, FP.cleanPlay), plans: cleanList(data.plans, FP.cleanPlan) };
       if (!out.plays.length && !out.plans.length) throw new Error('That backup has no usable plays or practice plans.');
+      out.skipped = (Array.isArray(data.plays) ? data.plays.length : 0) - out.plays.length;
       return out;
     },
     applyBackup: function (data, replace) {
       var a = replace && data.plays.length ? data.plays : data.plays.reduce(upsert, plays);
       var b = replace && data.plans.length ? data.plans : data.plans.reduce(upsert, plans);
       var before = plays;
-      if (!write('plays', a)) return false;
-      if (!write('plans', b)) { write('plays', before); return false; }
+      if (!write('plays7', a)) return false;
+      if (!write('plans', b)) { write('plays7', before); return false; }
       plays = a; plans = b;
       return true;
     }
   };
 
-  /* Merges the chosen version into one flat play. */
-  FP.resolvePlay = function (play, useAlt) {
-    if (!useAlt || !play.alt) return play;
+  /* Merges the chosen version into one flat play. 0 is the base, 1 and up are play.versions. */
+  FP.resolvePlay = function (play, version) {
+    var v = version ? play.versions[version - 1] : null;
+    if (!v) return play;
     return Object.assign({}, play, {
-      action: play.alt.action, reads: play.alt.reads,
-      players: play.players.map(function (q) { return find(play.alt.players, q.id) || q; })
+      action: v.action,
+      players: play.players.map(function (q) { return find(v.players, q.id) || q; })
     });
   };
+  FP.versionLabels = function (play) {
+    return [play.baseLabel].concat(play.versions.map(function (v) { return v.label; }));
+  };
+  /* What gets called in the huddle, such as "1 Fake Miami". */
+  FP.callFor = function (play, version) {
+    var label = FP.versionLabels(play)[version];
+    return !play.versions.length || label === 'Base' ? play.name : label + ' ' + (play.callName || play.name);
+  };
 
-  /* Receivers whose route does not finish at least 1 yard past the line. */
+  /* Receivers whose route does not finish at least 1 yard past the line.
+     F and QB work in the backfield, and so does Z on a reverse. */
   FP.shortRoutes = function (play) {
     return play.players.filter(function (q) {
-      if (q.id === 'QB') return false;
+      if (q.id === 'QB' || q.id === 'F' || (q.id === 'Z' && play.action === 'reverse')) return false;
       var end = q.route[q.route.length - 1];
       return !end || end.y < 1;
     }).map(function (q) { return q.id; });

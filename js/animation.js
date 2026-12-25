@@ -20,13 +20,20 @@
 
   /* Works out who is where at time t (seconds). Pure, so it can be checked without a screen. */
   FP.buildTimeline = function (play, scramble) {
-    var isGive = play.action === 'give';
+    var isGive = play.action === 'give' || play.action === 'jet', isReverse = play.action === 'reverse';
+    var hasF = play.action !== 'pass', passer = isReverse ? 'Z' : 'QB';
+    /* On Jet and Flash, F is already moving when the ball is snapped. */
+    var snapAt = play.action === 'jet' || play.action === 'flash' ? 0.8 : 0, snapped = snapAt + SNAP;
     var useScramble = scramble && !isGive;
     var tracks = {}, routesDone = 0;
 
     play.players.forEach(function (q) {
       var route = FP.routeOf(q);
-      var t = { route: route, start: q.delay, end: q.delay + length(route) / SPEED, scramble: FP.scrambleOf(q) };
+      var t = { route: route, start: q.delay + (q.id === 'F' ? 0 : snapAt), scramble: FP.scrambleOf(q) };
+      /* A hesitation is covered at half speed. */
+      t.slowFrom = q.zig >= 0 && route[q.zig + 1] ? length(route.slice(0, q.zig + 1)) : Infinity;
+      t.slowLen = t.slowFrom < Infinity ? length(route.slice(q.zig, q.zig + 2)) : 0;
+      t.end = t.start + (length(route) + t.slowLen) / SPEED;
       tracks[q.id] = t;
       routesDone = Math.max(routesDone, t.end);
     });
@@ -41,47 +48,60 @@
     function pos(id, t) {
       var k = tracks[id];
       if (useScramble && t > breakAt && k.scramble.length) return along(k.scramble, (t - breakAt) * SPEED);
-      return along(k.route, FP.clamp(t - k.start, 0, k.end - k.start) * SPEED);
+      var d = FP.clamp(t - k.start, 0, k.end - k.start) * SPEED;
+      if (d > k.slowFrom) d -= Math.min(k.slowLen, (d - k.slowFrom) / 2);
+      return along(k.route, d);
     }
 
-    /* The exchange happens when F is closest to the QB. */
-    var meshAt = null;
-    if (play.action !== 'pass') {
-      var best = Infinity;
-      for (var t = SNAP; t <= tracks.F.end; t += 0.05) {
-        var a = pos('F', t), b = pos('QB', t), d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < best - 0.001) { best = d; meshAt = t; }
+    /* An exchange happens when the two players are closest. */
+    function closest(a, b, from, to) {
+      var best = Infinity, at = from;
+      for (var t = from; t <= to; t += 0.05) {
+        var m = pos(a, t), n = pos(b, t), d = Math.hypot(m.x - n.x, m.y - n.y);
+        if (d < best - 0.001) { best = d; at = t; }
       }
+      return at;
     }
+    var meshAt = hasF ? closest('F', 'QB', snapped, Math.max(snapped, tracks.F.end)) : null;
+    var reverseAt = isReverse ? closest('F', 'Z', meshAt + 0.15, tracks.Z.end) : null;
 
-    var target = play.reads[0], catchAt = null, throwAt = null;
+    var target = play.reads.find(function (id) { return id !== passer; }) || 'X', catchAt = null, throwAt = null;
     if (!isGive) {
       var k = tracks[target];
       if (useScramble) catchAt = Math.max(breakAt + FLIGHT + 0.2, breakAt + length(k.scramble) / SPEED);
       else catchAt = k.start + (k.end - k.start) * 0.92;
-      throwAt = Math.max(catchAt - FLIGHT, SNAP + 0.3, meshAt ? meshAt + 0.5 : 0);
+      throwAt = Math.max(catchAt - FLIGHT, snapped + 0.3, meshAt ? meshAt + 0.5 : 0, isReverse ? tracks.Z.end + 0.2 : 0);
       catchAt = throwAt + FLIGHT;
       end = Math.max(end, catchAt);
     }
 
     function ball(t) {
-      if (t < SNAP) {
-        var c = play.players.find(function (q) { return q.id === 'C'; }), qb = pos('QB', t);
-        return { x: c.x + (qb.x - c.x) * t / SNAP, y: c.y + (qb.y - c.y) * t / SNAP, held: false, lift: 0 };
+      var held = function (id) { return Object.assign({ held: true, lift: 0 }, pos(id, t)); };
+      if (t < snapped) {
+        var c = play.players.find(function (q) { return q.id === 'C'; }), qb = pos('QB', t), u = Math.max(0, t - snapAt) / SNAP;
+        return { x: c.x + (qb.x - c.x) * u, y: c.y + (qb.y - c.y) * u, held: false, lift: 0 };
       }
-      if (isGive && t >= meshAt) return Object.assign({ held: true, lift: 0 }, pos('F', t));
-      if (throwAt !== null && t >= catchAt) return Object.assign({ held: true, lift: 0 }, pos(target, t));
+      if (throwAt !== null && t >= catchAt) return held(target);
       if (throwAt !== null && t >= throwAt) {
-        var f = (t - throwAt) / FLIGHT, from = pos('QB', throwAt), to = pos(target, catchAt);
+        var f = (t - throwAt) / FLIGHT, from = pos(passer, throwAt), to = pos(target, catchAt);
         return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, held: false, lift: Math.sin(Math.PI * f) };
       }
-      return Object.assign({ held: true, lift: 0 }, pos('QB', t));
+      if (isReverse && t >= reverseAt) return held('Z');
+      if ((isGive || isReverse) && t >= meshAt) return held('F');
+      return held('QB');
     }
 
     function caption(t) {
-      if (t < SNAP) return 'Snap';
-      if (meshAt !== null && t >= meshAt - 0.15 && t < meshAt + 0.6) return isGive ? 'Give to F' : 'Fake to F';
-      if (isGive) return t < meshAt ? 'Mesh with F' : 'F turns upfield';
+      if (t < snapAt) return 'F in motion';
+      if (t < snapped) return 'Snap';
+      if (isReverse && t < throwAt && !(useScramble && t >= breakAt)) {
+        if (t < meshAt) return 'F sweeps right';
+        if (t < reverseAt) return 'QB gives to F';
+        if (t < reverseAt + 0.7) return 'F gives to Z on the reverse';
+        return 'Z sets their feet';
+      }
+      if (hasF && !isReverse && t >= meshAt - 0.15 && t < meshAt + 0.6) return isGive ? 'Give to F' : 'Fake to F';
+      if (isGive) return t < meshAt ? 'Mesh with F' : 'F carries it across';
       if (t >= catchAt) return target + ' makes the catch';
       if (t >= throwAt) return 'Throw to ' + target;
       if (useScramble && t >= breakAt) return 'SCRAMBLE! Follow your rule';
@@ -89,7 +109,7 @@
       return 'Routes past the line';
     }
 
-    return { total: end + 0.5, pos: pos, ball: ball, caption: caption, meshAt: meshAt, throwAt: throwAt, catchAt: catchAt };
+    return { reverseAt: reverseAt, target: target, total: end + 0.5, pos: pos, ball: ball, caption: caption, meshAt: meshAt, throwAt: throwAt, catchAt: catchAt };
   };
 
   /* onChange(state, caption) where state is 'idle', 'playing', 'paused' or 'done'. */

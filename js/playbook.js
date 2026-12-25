@@ -3,13 +3,30 @@
   'use strict';
   FP.views = FP.views || {};
   var esc = FP.esc;
-  var TYPES = { pass: 'Pass', give: 'Run', fake: 'Fake + pass' };
   var speed = 1; /* kept while the app is open */
+
+  /* Two or three versions get buttons. The full tag list gets the phone's own picker. */
+  FP.versionPicker = function (labels) {
+    if (labels.length < 2) return '';
+    if (labels.length <= 3) {
+      return '<div class="segment" role="group" aria-label="Version">' + labels.map(function (l, i) {
+        return '<button type="button" data-version="' + i + '">' + esc(l) + '</button>';
+      }).join('') + '</div>';
+    }
+    return '<label class="tag-pick"><span>Backfield tag</span><select id="version">' + labels.map(function (l, i) {
+      return '<option value="' + i + '">' + esc(l === 'Base' ? 'No tag' : l) + '</option>';
+    }).join('') + '</select></label>';
+  };
+  FP.showVersion = function (el, version) {
+    var pick = el.querySelector('#version');
+    if (pick) pick.value = String(version);
+    el.querySelectorAll('[data-version]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.version) === version)); });
+  };
 
   FP.views.plays = function (el) {
     el.innerHTML = '<div class="page-head"><h1>10U Plays</h1><a class="btn small primary" href="#/edit/new">Add play</a></div>' +
       '<div class="play-grid">' + FP.store.plays().map(function (p) {
-        var tag = p.goalLine ? 'Red zone' : p.alt && p.alt.action !== p.action ? 'Give or fake' : TYPES[p.action];
+        var tag = p.goalLine ? 'Goal line: ' + FP.versionLabels(p).join(', ') : p.action === 'reverse' ? 'Reverse, no tags' : p.versions.length ? 'All backfield tags' : 'Pass';
         return '<a class="play-card" href="#/play/' + esc(p.id) + '">' + FP.drawPlay(p, { mini: true }) +
           '<span class="play-card-text"><strong>' + esc(p.name) + '</strong><small>' + esc(tag) + '</small></span></a>';
       }).join('') + '</div>';
@@ -20,12 +37,13 @@
     return '<h3>' + title + '</h3><ul>' + items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>';
   }
 
-  /* Who a sideline coach has depends on where the receivers actually line up. */
+  /* Sideline coaches take the receivers whose routes finish on their side. */
   function playersFor(play, key) {
     return play.players.filter(function (q) {
-      if (key === 'kd') return q.id === 'QB' || q.id === 'C' || (q.id === 'F' && Math.abs(q.x - 15) <= 6);
-      if (q.id === 'QB' || q.id === 'C') return false;
-      return key === 'left' ? q.x < 15 : q.x > 15;
+      var backfield = q.id === 'QB' || q.id === 'C' || q.id === 'F';
+      if (key === 'kd') return backfield;
+      var r = FP.routeOf(q), end = r[r.length - 1];
+      return !backfield && (key === 'left' ? end.x < 15 : end.x >= 15);
     });
   }
 
@@ -35,7 +53,7 @@
       return '<li><b>' + q.id + '</b> ' + esc(q.routeName || 'Route') + '</li>';
     }).join('');
     var empty = !c.watch.length && !c.cues.length && !c.mistakes.length;
-    FP.sheet('<p class="sheet-play">' + esc(play.name) + '</p><h2>' + FP.COACH_NAMES[key] + '</h2>' +
+    FP.sheet('<p class="sheet-play">' + esc(play.call) + '</p><h2>' + FP.COACH_NAMES[key] + '</h2>' +
       '<p class="muted">' + FP.COACH_JOBS[key] + '</p><ul class="who">' + who + '</ul>' +
       list('Watch for', c.watch) +
       (c.cues.length ? '<h3>Say this</h3><ul class="say">' + c.cues.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : '') +
@@ -50,11 +68,10 @@
       el.innerHTML = '<h1>Play not found</h1><p>It may have been deleted.</p><a class="btn primary" href="#/plays">Back to plays</a>';
       return null;
     }
-    var useAlt = false, scramble = false, anim = null, play = base;
+    var version = 0, throwTo = null, scramble = false, anim = null, play = base, labels = FP.versionLabels(base);
 
-    el.innerHTML = '<div class="page-head"><a class="btn small" href="#/plays">All plays</a><h1>' + esc(base.name) + '</h1></div>' +
-      (base.alt ? '<div class="segment" role="group" aria-label="Version"><button type="button" data-alt="0">' + esc(base.alt.baseLabel) +
-        '</button><button type="button" data-alt="1">' + esc(base.alt.label) + '</button></div>' : '') +
+    el.innerHTML = '<div class="page-head"><a class="btn small" href="#/plays">All plays</a><h1 id="call"></h1></div>' +
+      FP.versionPicker(labels) +
       '<div class="field-wrap" id="field"></div>' +
       '<p class="caption" id="caption"></p>' +
       '<div class="controls"><button type="button" class="btn primary big" id="pp">Play</button>' +
@@ -72,17 +89,17 @@
 
     function draw() {
       if (anim) anim.stop();
-      play = FP.resolvePlay(base, useAlt);
-      var noScramble = play.action === 'give';
+      play = Object.assign({}, FP.resolvePlay(base, version), { call: FP.callFor(base, version) });
+      if (throwTo) play.reads = [throwTo].concat(base.reads.filter(function (r) { return r !== throwTo; }));
+      el.querySelector('#call').textContent = play.call;
+      var noScramble = play.action === 'give' || play.action === 'jet';
       var show = scramble && !noScramble;
       el.querySelector('#field').innerHTML = FP.drawPlay(play, { scramble: show });
       anim = FP.createAnimator(el.querySelector('#field svg'), play, show, speed, function (state, text) {
         pp.textContent = state === 'playing' ? 'Pause' : 'Play';
         if (cap.textContent !== text) cap.textContent = text;
       });
-      el.querySelectorAll('[data-alt]').forEach(function (b) {
-        b.setAttribute('aria-pressed', String((b.dataset.alt === '1') === useAlt));
-      });
+      FP.showVersion(el, version);
       el.querySelectorAll('[data-speed]').forEach(function (b) {
         b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === speed));
       });
@@ -95,21 +112,25 @@
     function info(show) {
       var find = function (pid) { return play.players.find(function (q) { return q.id === pid; }); };
       el.querySelector('#info').innerHTML =
-        (show ? '<section class="panel"><h2>Scramble rules</h2><dl class="rules">' + FP.SCRAMBLE_RULES.map(function (r) {
+        (show ? '<section class="panel"><h2>Scramble rules</h2>' + (FP.SCRAMBLE_NOTE ? '<p class="warn">' + esc(FP.SCRAMBLE_NOTE) + '</p>' : '') + '<dl class="rules">' + FP.SCRAMBLE_RULES.map(function (r) {
           return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>';
         }).join('') + '</dl></section>' : '') +
         '<section class="panel">' + (play.summary ? '<p>' + esc(play.summary) + '</p>' : '') +
-        (play.action === 'give' ? '<p><b>Ball goes to F.</b></p>' : '<h3>QB reads</h3><ol class="reads">' + play.reads.map(function (r) {
-          return '<li><b>' + r + '</b> ' + esc(find(r).routeName || 'Route') + '</li>';
-        }).join('') + '</ol>') +
-        (play.notes ? '<h3>Notes</h3><p class="pre">' + esc(play.notes) + '</p>' : '') + '</section>';
+        (play.action === 'give' || play.action === 'jet' ? '<p><b>Ball goes to F.</b></p>' : '<h3>Reads</h3><p class="muted">Tap a receiver to see the throw go there.</p><div class="read-list">' + base.reads.map(function (r, i) {
+          return '<button type="button" class="btn" data-throw="' + r + '" aria-pressed="' + (r === play.reads[0]) + '"><b>' + (i + 1) + '. ' + r + '</b> ' + esc(find(r).routeName || 'Route') + '</button>';
+        }).join('') + '</div>') +
+        (play.notes ? '<h3>Notes</h3><p class="pre">' + esc(play.notes) + '</p>' : '') + '</section>' +
+        (base.versions.length > 2 ? '<section class="panel"><h2>Backfield tags</h2><dl class="rules">' + FP.TAG_HELP.map(function (r) {
+          return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>';
+        }).join('') + '</dl></section>' : '');
     }
 
     el.onclick = function (e) {
-      var t = e.target.closest('[data-coach],[data-alt],[data-speed],#pp,#replay,#scr');
+      var t = e.target.closest('[data-coach],[data-version],[data-throw],[data-speed],#pp,#replay,#scr');
       if (!t) return;
       if (t.dataset.coach) { anim.pause(); openCoach(play, t.dataset.coach); }
-      else if (t.dataset.alt) { useAlt = t.dataset.alt === '1'; draw(); }
+      else if (t.dataset.version) { version = Number(t.dataset.version); draw(); }
+      else if (t.dataset.throw) { throwTo = t.dataset.throw; draw(); el.querySelector('#field').scrollIntoView({ block: 'center' }); anim.play(); }
       else if (t.dataset.speed) {
         speed = Number(t.dataset.speed);
         anim.setSpeed(speed);
@@ -118,6 +139,9 @@
       else if (t.id === 'pp') anim.toggle();
       else if (t.id === 'replay') anim.replay();
       else if (t.id === 'scr') { scramble = !scramble; draw(); }
+    };
+    el.onchange = function (e) {
+      if (e.target.id === 'version') { version = Number(e.target.value); draw(); }
     };
     el.onkeydown = function (e) {
       var b = e.target.closest('.coach-badge');

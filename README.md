@@ -40,12 +40,14 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 - Tap a card, then **Play**, **Pause** or **Replay**. Switch between `0.5x` and `1x` at any time.
 - **Scramble rules** adds dashed arrows. With it on, the animation runs the routes, breaks down, then everyone follows their scramble rule.
 - Tap **LEFT**, **RIGHT** or **COACH KD** on the field (or the buttons below it) for that coach's cues.
-- **Miami** has two versions: F behind X, and F behind Z. **Backfield Fake / Give** switches between Give and Fake.
+- Use **Backfield tag** to switch a play to 1 Fake, 2 Give, Jet, Flash and so on. **2 Rams** has buttons for Give and Fake.
+- Tap a receiver under **Reads** to see the throw go there.
 
 ### Edit plays
 - **Add play** or **Edit play**, then pick a player.
 - Drag the player to move them, drag a yellow point to bend the line, and tap open grass to add a point.
 - Switch between **Route** and **Scramble** to edit each line.
+- On a play with tags, pick the version first. A change on the base play carries to every tag, unless that player already differs there.
 - A play will not save until every receiver finishes at least 1 yard past the line of scrimmage.
 - **Reset to the original** brings back a built-in play.
 
@@ -73,11 +75,18 @@ Double-click `index.html`. Everything works except Home Screen install. Opening 
 
 ## About the built-in plays
 
-- Plays are drawn 5-on-5 (QB, C, X, Z, F) on a 30-yard-wide field.
-- Miami follows the team's description: X and Z routes past the line, F stacked behind X or Z.
-- **Dolphins, Hurricanes and 2 Rams are starter designs** made for this app, because only their names were provided. Match them to your install with Edit play.
-- The scramble rules are a common youth set: deep comes back, short goes deep, crossers keep running with the QB. The summary list is in `js/plays-data.js` under `SCRAMBLE_RULES`.
-- Check your league's rules on no-run zones, QB runs and field size.
+Plays are 7-on-7 (X, H, C, Y, Z, F, QB) and are drawn from Coach KD's play cards: **Miami, Dolphins, Panthers, Hurricanes** and **2 Rams** (goal line, ball on the 6).
+
+- **Backfield tags** go on every play except Hurricanes. 1 = F starts left, 2 = F starts right. Fake, Give, Jet (motion, give) and Flash (motion, fake). 2 Rams has 2 Give and 2 Fake.
+- On 2 calls, Miami's mesh and hitch flip, the same as on the card.
+- **Scramble rules are not the team's own yet.** They are a common youth set, and the app says so. To change them, edit `SCRAMBLE_RULES` and `SCRAMBLE_NOTE` in `js/plays-data.js`, and each play's scramble arrows.
+
+Where the cards disagree with themselves, the app shows:
+- **Miami hitch:** 5 yards (one drawing says 3).
+- **Panthers switch:** Z on the post and Y on the wheel, as drawn (the text says the reverse).
+- **Hurricanes:** QB to F, F to Z, then Z throws. The card does not say who throws.
+- **2 Rams curl:** 2 yards inside the goal line, as written (the drawing stops short of it).
+- **2 Rams, Z:** breaks to the right side of the end zone, as drawn (the text says back pylon on one card and front pylon on the other).
 
 ## Files
 

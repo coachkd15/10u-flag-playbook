@@ -29,7 +29,8 @@
     var data;
     try { data = store.parseBackup(raw); } catch (err) { FP.toast(err.message); return; }
     FP.choose('Import this backup?', 'It holds ' + data.plays.length + ' plays and ' + data.plans.length +
-      ' practice templates. Merge updates matching items and keeps the rest. Replace removes what is on this phone now.',
+      ' practice templates. Merge updates matching items and keeps the rest. Replace removes what is on this phone now.' +
+      (data.skipped ? ' ' + data.skipped + ' plays will be skipped because they do not have all 7 players.' : ''),
       [{ id: 'merge', label: 'Merge', kind: 'primary' }, { id: 'replace', label: 'Replace everything', kind: 'danger' }]
     ).then(function (mode) {
       if (mode && store.applyBackup(data, mode === 'replace')) {
@@ -47,7 +48,7 @@
       '<section class="panel"><h2>Add to Home Screen</h2><p><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</p>' +
       '<p><b>Android:</b> open it in Chrome, tap the three-dot menu, then Add to Home screen or Install app.</p>' +
       '<p>Do this before you edit plays. On iPhone the Home Screen app keeps its own storage, separate from Safari.</p><p class="muted" id="offline"></p></section>' +
-      '<section class="panel"><h2>Built-in plays and plans</h2><p>Put the original six plays and three practice templates back. Anything you added stays.</p>' +
+      '<section class="panel"><h2>Built-in plays and plans</h2><p>Put the original five plays and three practice templates back. Anything you added stays.</p>' +
       '<button type="button" class="btn danger wide" id="restore">Restore built-ins</button></section>';
 
     var off = el.querySelector('#offline');
@@ -61,7 +62,7 @@
     el.onclick = function (e) {
       if (e.target.id === 'export') exportFile();
       if (e.target.id === 'restore') {
-        FP.confirm('Restore the built-ins?', 'Your edits to the six original plays and three original templates will be replaced.', 'Restore built-ins', true).then(function (ok) {
+        FP.confirm('Restore the built-ins?', 'Your edits to the five original plays and three original templates will be replaced.', 'Restore built-ins', true).then(function (ok) {
           if (ok && store.restoreBuiltIns()) { store.write('planDraft', null); FP.toast('Built-ins restored'); }
         });
       }

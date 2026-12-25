@@ -3,33 +3,61 @@
   'use strict';
 
   var TOP = 18, BOTTOM = -12, SX = 10, SY = 12, PAD = 50, W = 400, H = (TOP - BOTTOM) * SY;
-  var COLORS = { QB: '#ffffff', C: '#8fe3ff', X: '#ffd11a', Z: '#ffffff', F: '#ffa15c' };
+  var GOLD = '#ffd11a', WHITE = '#ffffff';
 
   function X(x) { return +(PAD + x * SX).toFixed(1); }
   function Y(y) { return +((TOP - y) * SY).toFixed(1); }
 
+  /* Rounds the bends, but keeps sharp turns such as a hitch sharp. */
   function path(pts) {
-    return pts.map(function (q, i) { return (i ? 'L' : 'M') + X(q.x) + ' ' + Y(q.y); }).join('');
+    var d = 'M' + X(pts[0].x) + ' ' + Y(pts[0].y);
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], n = pts[i + 1];
+      if (!n) { d += 'L' + X(b.x) + ' ' + Y(b.y); break; }
+      var l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(n.x - b.x, n.y - b.y);
+      var cos = l1 && l2 ? ((b.x - a.x) * (n.x - b.x) + (b.y - a.y) * (n.y - b.y)) / (l1 * l2) : -1;
+      if (cos < -0.45) { d += 'L' + X(b.x) + ' ' + Y(b.y); continue; }
+      var r = Math.min(1.4, l1 / 2, l2 / 2);
+      d += 'L' + X(b.x - (b.x - a.x) / l1 * r) + ' ' + Y(b.y - (b.y - a.y) / l1 * r) +
+        'Q' + X(b.x) + ' ' + Y(b.y) + ' ' + X(b.x + (n.x - b.x) / l2 * r) + ' ' + Y(b.y + (n.y - b.y) / l2 * r);
+    }
+    return d;
   }
-  function arrow(pts, color, size) {
+  /* Swaps one straight piece for a zigzag, the way the cards show a delay or hesitation. */
+  function zigzag(pts, at) {
+    var a = pts[at], b = pts[at + 1];
+    if (at < 0 || !b) return pts;
+    var len = Math.hypot(b.x - a.x, b.y - a.y), out = pts.slice(0, at + 1), n = 6;
+    if (len < 0.5) return pts;
+    for (var i = 1; i < n; i++) {
+      var side = i % 2 ? 0.5 : -0.5;
+      out.push({ x: a.x + (b.x - a.x) * i / n - (b.y - a.y) / len * side, y: a.y + (b.y - a.y) * i / n + (b.x - a.x) / len * side });
+    }
+    return out.concat(pts.slice(at + 1));
+  }
+  function arrow(pts, color, size, sit) {
     var b = pts[pts.length - 1], a = null, i;
     for (i = pts.length - 2; i >= 0 && !a; i--) {
       if (Math.hypot(pts[i].x - b.x, pts[i].y - b.y) > 0.05) a = pts[i];
     }
     if (!a) return '';
     var deg = Math.atan2(Y(b.y) - Y(a.y), X(b.x) - X(a.x)) * 180 / Math.PI;
+    if (sit) {
+      return '<path d="M0 -9V9" stroke="#0a3317" stroke-width="7" transform="translate(' + X(b.x) + ' ' + Y(b.y) + ') rotate(' + deg.toFixed(1) + ')"/>' +
+        '<path d="M0 -8V8" stroke="' + color + '" stroke-width="4" transform="translate(' + X(b.x) + ' ' + Y(b.y) + ') rotate(' + deg.toFixed(1) + ')"/>';
+    }
     return '<path d="M' + size + ' 0L' + (-size * 0.7) + ' ' + (-size * 0.8) + 'L' + (-size * 0.7) + ' ' + (size * 0.8) +
       'Z" fill="' + color + '" stroke="#0a3317" stroke-width="1" transform="translate(' + X(b.x) + ' ' + Y(b.y) +
       ') rotate(' + deg.toFixed(1) + ')"/>';
   }
-  function line(pts, color, width, dashed) {
+  function line(pts, color, width, dashed, sit) {
     if (pts.length < 2) return '';
     var d = path(pts);
     return '<path d="' + d + '" fill="none" stroke="#0a3317" stroke-opacity=".55" stroke-width="' + (width + 3) +
       '" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="' + width +
       '" stroke-linecap="' + (dashed ? 'butt' : 'round') + '" stroke-linejoin="round"' +
-      (dashed ? ' stroke-dasharray="7 5"' : '') + '/>' + arrow(pts, color, width * 2.3);
+      (dashed ? ' stroke-dasharray="7 5"' : '') + '/>' + arrow(pts, color, width * 2.3, sit);
   }
 
   function turf(play) {
@@ -47,7 +75,7 @@
         '<path d="M' + PAD + ' ' + Y(g + 10) + 'h300" stroke="#fff" stroke-width="3"/>';
     }
     [-10, -5, 5, 10, 15].forEach(function (n) {
-      if (play.goalLine && n >= play.goalLine) return;
+      if (play.goalLine && n > play.goalLine - 2) return;
       s += '<path d="M' + PAD + ' ' + Y(n) + 'h300" stroke="#fff" stroke-opacity=".5" stroke-width="1.3"/>';
       if (n > 0) s += '<text x="' + (PAD + 5) + '" y="' + (Y(n) - 4) + '" font-size="10" font-weight="700" fill="#fff" opacity=".8">+' + n + '</text>';
     });
@@ -72,7 +100,7 @@
 
   function marker(q) {
     return '<g data-player="' + q.id + '" transform="translate(' + X(q.x) + ' ' + Y(q.y) + ')">' +
-      '<circle r="11" fill="#1237a8" stroke="' + COLORS[q.id] + '" stroke-width="2.500"/>' +
+      '<circle r="11" fill="#1237a8" stroke="' + (q.white ? WHITE : GOLD) + '" stroke-width="2.500"/>' +
       '<text y="4.200" text-anchor="middle" font-size="' + (q.id.length > 1 ? 10.5 : 12.5) +
       '" font-weight="900" fill="#fff">' + q.id + '</text></g>';
   }
@@ -109,16 +137,21 @@
     s += los();
     s += '<g' + (opts.scramble ? ' opacity=".5"' : '') + '>' + play.players.map(function (q) {
       var dim = edit && edit.id !== q.id;
-      return '<g' + (dim ? ' opacity=".4"' : '') + '>' + line(FP.routeOf(q), COLORS[q.id], q.id === 'QB' ? 2.5 : 4) + '</g>';
+      return '<g' + (dim ? ' opacity=".4"' : '') + '>' + line(zigzag(FP.routeOf(q), q.zig), q.white ? WHITE : GOLD, 4, false, q.sit) + '</g>';
     }).join('') + '</g>';
     if (opts.scramble) {
       s += '<g data-layer="scramble">' + play.players.map(function (q) {
         var dim = edit && edit.id !== q.id;
-        return '<g' + (dim ? ' opacity=".4"' : '') + '>' + line(FP.scrambleOf(q), COLORS[q.id], 3.5, true) + '</g>';
+        return '<g' + (dim ? ' opacity=".4"' : '') + '>' + line(FP.scrambleOf(q), q.white ? WHITE : GOLD, 3.5, true) + '</g>';
       }).join('') + '</g>';
     }
     if (!opts.mini) {
       s += '<text x="' + (PAD + 296) + '" y="' + (Y(0) - 6) + '" text-anchor="end" font-size="9" font-weight="800" fill="#ffd11a" stroke="#0a3317" stroke-width="2.500" paint-order="stroke">LINE OF SCRIMMAGE</text>';
+    }
+    var word = { give: 'GIVE', jet: 'JET: GIVE', fake: 'FAKE', flash: 'FLASH: FAKE' }[play.action];
+    if (word && !opts.mini && !opts.scramble) {
+      var f = play.players.find(function (q) { return q.id === 'F'; });
+      s += '<text x="' + X(f.x) + '" y="' + (Y(f.y) + 30) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#ffd11a" stroke="#0a3317" stroke-width="3" paint-order="stroke">' + word + '</text>';
     }
     s += play.players.map(marker).join('');
     if (edit) {
@@ -135,7 +168,8 @@
       s += badge('right', 375, Y(-1), 44, 48, 'RIGHT', 'COACH');
       s += badge('kd', 200, Y(-10.3), 104, 32, 'COACH KD');
     }
-    var box = opts.mini ? PAD + ' 0 300 ' + Y(-8.5) : '0 0 ' + W + ' ' + H;
+    var top = play.goalLine ? Y(17.6) : Y(13.8); /* no need to show empty grass */
+    var box = opts.mini ? PAD + ' ' + top + ' 300 ' + (Y(-8.5) - top) : '0 ' + top + ' ' + W + ' ' + (H - top);
     return '<svg class="field" viewBox="' + box + '" ' + (opts.mini ? 'aria-hidden="true"' :
       'role="group" aria-label="' + FP.esc(play.name) + ' field diagram"') + '>' + s + '</svg>';
   };
