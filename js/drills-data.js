@@ -1,0 +1,34 @@
+/* Built-in 10U practice templates. Minutes are whole numbers. */
+(function (FP) {
+  'use strict';
+
+  var B = {
+    warm: ['Warm-Up', 'Jog, high knees, butt kicks, shuffles, then partner toss at 5 yards.\nKD: QB and center snaps\nLeft and Right: partner toss, thumbs together above the waist'],
+    flag: ['Agility / Flag Pulling', 'Cone weave, then 1-on-1 flag pulls in a 5-yard lane.\nEyes on the hips, short steps, pull down and hold the flag up.\nKD: feeds ball carriers\nLeft and Right: one lane each'],
+    install: ['Drag & Corner Route Install', 'Half speed first, then full speed with a throw.\nKD: QB drop and timing\nLeft: corner route. Plant the inside foot and break to the sideline\nRight: drag route. Get past the line, then run flat across'],
+    team: ['Team Offense Reps', 'Huddle, break, line up, run it. Aim for a snap every 30 seconds.\nMiami, Dolphins, Hurricanes, 2 Rams, then Fake / Give.\nKD: calls the play and coaches the backfield\nLeft and Right: alignment first, then route depth'],
+    scramble: ['Scramble Drill', 'Run any pass play. KD yells "SCRAMBLE!" and everyone follows their rule.\nDeep comes back. Short goes deep. Crossers keep running with the QB.\nLeft and Right: freeze it and fix anyone standing still'],
+    red: ['Red-Zone Pylon', 'Ball on the 5. Front pylon first, back pylon second.\nKD: quick decision, throw to the pylon\nLeft and Right: feet in bounds, catch with hands'],
+    water: ['Water Break', 'Water, one good thing from each coach, and remind them of the next play.']
+  };
+  function block(key, min) {
+    return { id: FP.uid('b'), name: B[key][0], min: min, notes: B[key][1] };
+  }
+
+  FP.defaultPlans = function () {
+    return [
+      { id: 'standard-60', name: '10U Standard (60 min)', blocks: [
+        block('warm', 8), block('flag', 8), block('install', 12), block('team', 12),
+        block('scramble', 8), block('red', 9), block('water', 3)] },
+      { id: 'short-45', name: '10U Short Practice (45 min)', blocks: [
+        block('warm', 5), block('flag', 7), block('install', 8), block('water', 2),
+        block('team', 11), block('scramble', 6), block('red', 6)] },
+      { id: 'pregame-20', name: '10U Pregame (20 min)', blocks: [
+        block('warm', 5), block('flag', 4), block('team', 6), block('red', 3), block('water', 2)] }
+    ];
+  };
+
+  FP.newBlock = function () {
+    return { id: FP.uid('b'), name: 'New Drill', min: 5, notes: '' };
+  };
+})(window.FP);

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>10U Flag Playbook</title>
+<meta name="description" content="10U flag football playbook, play animation and practice timer. Works offline.">
+<meta name="theme-color" content="#1237a8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="10U Playbook">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/plays">
+    <span class="brand-mark" aria-hidden="true">10U</span>
+    <span class="brand-text"><strong>Flag Playbook</strong><small id="season-line">Winter 2026–2027</small></span>
+  </a>
+  <a class="mini-timer" id="mini-timer" href="#/timer" hidden></a>
+  <button class="theme-btn" id="theme-btn" type="button"></button>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<nav class="tabs" aria-label="Main">
+  <a href="#/plays" data-tab="plays">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="3"/><path d="M6 15V9l9-5M11 3.500l4.500.300-2 4M15 15l5 5M20 15l-5 5"/></svg>
+    <span>Plays</span></a>
+  <a href="#/timer" data-tab="timer">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M12 14V9M9 2h6M12 2v4"/></svg>
+    <span>Timer</span></a>
+  <a href="#/plan" data-tab="plan">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h2M3 12h2M3 18h2"/></svg>
+    <span>Practice Plan</span></a>
+  <a href="#/setup" data-tab="setup">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"/></svg>
+    <span>Backup</span></a>
+</nav>
+
+<dialog id="sheet" class="sheet"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="flash" class="flash" aria-hidden="true"><strong>TIME!</strong><span id="flash-next"></span></div>
+<noscript><p style="padding:1rem">This playbook needs JavaScript turned on.</p></noscript>
+
+<script src="js/util.js"></script>
+<script src="js/plays-data.js"></script>
+<script src="js/drills-data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/field.js"></script>
+<script src="js/animation.js"></script>
+<script src="js/playbook.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/timer.js"></script>
+<script src="js/planner.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
